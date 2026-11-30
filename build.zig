@@ -28,7 +28,7 @@ pub fn build(b: *std.Build) !void {
 }
 
 fn getTestSeed(b: *std.Build) ![32]u8 {
-    var seed = [_]u8{0} ** 32;
+    var seed: [32]u8 = @splat(0);
     const is_root = b.pkg_hash.len == 0;
     if (!is_root) return seed;
 
@@ -48,7 +48,7 @@ fn getTestSeed(b: *std.Build) ![32]u8 {
 fn testStep(
     b: *std.Build,
     target: std.Build.ResolvedTarget,
-    optimize: std.builtin.OptimizeMode,
+    optimize: std.lang.OptimizeMode,
 ) void {
     const unit_tests = b.addTest(.{
         .root_module = b.createModule(.{
@@ -63,10 +63,7 @@ fn testStep(
     test_step.dependOn(&run_unit_tests.step);
 }
 
-fn testCrossStep(b: *std.Build, optimize: std.builtin.OptimizeMode) void {
-    b.enable_qemu = true;
-    b.enable_wasmtime = true;
-
+fn testCrossStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
     const test_step = b.step("test-cross", "Run tests on multiple architectures");
     for ([_]std.Target.Query{
         .{ .cpu_arch = .arm, .cpu_model = .baseline },
@@ -156,7 +153,7 @@ fn benchStep(b: *std.Build, target: std.Build.ResolvedTarget) void {
     }
 }
 
-fn generateListsStep(b: *std.Build, optimize: std.builtin.OptimizeMode) void {
+fn generateListsStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
     const gen_lists_exe = b.addExecutable(.{
         .name = "generate_lists",
         .root_module = b.createModule(.{

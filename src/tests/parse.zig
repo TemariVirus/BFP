@@ -214,6 +214,12 @@ test "parse decimal" {
 
 // Failed cases from fuzzer
 test "parse decimal fuzz" {
+    const BF16 = BigFloat(.{ .Significand = f16, .Exponent = i128 });
+    try testing.expectEqual(
+        64860025656353236083789072948066756057,
+        (try BF16.parse("3.72e19524813242097723733436035443233760677")).exponent,
+    );
+
     const BF32 = BigFloat(.{ .Significand = f32, .Exponent = i128 });
     try testing.expectEqual(
         -41999781497045633317315380311157951373,
@@ -225,16 +231,6 @@ test "parse decimal fuzz" {
         169457330695573499036228701731869445796,
         (try BF64.parse("3.4571953819264144e51011739524518317909985126567442417081")).exponent,
     );
-}
-
-test "parse decimal fuzz failing" {
-    return error.SkipZigTest;
-
-    // const BF16 = BigFloat(.{ .Significand = f16, .Exponent = i128 });
-    // try testing.expectEqual(
-    //     64860025656353236083789072948066756057,
-    //     (try BF16.parse("3.72e19524813242097723733436035443233760677")).exponent,
-    // );
 }
 
 test "parse decimal rounding" {

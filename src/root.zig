@@ -28,7 +28,7 @@ pub const Options = struct {
     /// This should only be disabled to increase compilation speed.
     /// Binary sizes are smaller when this is enabled as the baked constants
     /// take up less space than the code for generating them at runtime.
-    bake_render: bool = @import("builtin").mode != .Debug,
+    bake_render: bool = @import("builtin").optimize != .debug,
 };
 
 /// Represents a floating-point number as `significand * 2^exponent`.

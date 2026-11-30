@@ -1,3 +1,4 @@
+// TODO: pin core affinity to a p-core
 const std = @import("std");
 const Io = std.Io;
 const math = std.math;
@@ -9,228 +10,228 @@ const BigFloat = @import("BFP").BigFloat;
 // Note: The instruction counts for extremely lightweight benchmarks are inflated
 // from having to load the data. (E.g., f64 addition is only 1 instruction, but was recorded as 3)
 //
-// Zig: 0.16.0
+// Zig: 0.17.1
 // CPU: Intel(R) Core(TM) i7-8700 CPU @ 4.60GHz
 
 // ==========
 //  Addition
 // ==========
-// f32                   1.609GFLOP/s |  1.000x
-// f64                   1.131GFLOP/s |  1.423x
-// f128                 84.074MFLOP/s | 19.140x
-// BigFloat(f32, i32)  125.485MFLOP/s | 12.824x
-// BigFloat(f32, i96)   94.943MFLOP/s | 16.949x
-// BigFloat(f64, i64)  133.624MFLOP/s | 12.043x
-// BigFloat(f64, i128) 111.836MFLOP/s | 14.389x
+// f32                   1.598GFLOP/s |  1.000x
+// f64                   1.119GFLOP/s |  1.428x
+// f128                 72.024MFLOP/s | 22.184x
+// BigFloat(f32, i32)  112.927MFLOP/s | 14.148x
+// BigFloat(f32, i96)   89.970MFLOP/s | 17.759x
+// BigFloat(f64, i64)  125.715MFLOP/s | 12.709x
+// BigFloat(f64, i128)  94.643MFLOP/s | 16.882x
 
 // f64
 //   Thread time:  0.91ns
-//   Cycles:       4.1   | 0.88ns
+//   Cycles:       4.1   | 0.89ns
 //   Instructions: 3.0
 //   Branches:     0.01  | 0.00% miss
 // BigFloat(f64, i64)
-//   Thread time:  7.82ns
-//   Cycles:       34.4  | 7.48ns
-//   Instructions: 50.9
-//   Branches:     9.69  | 5.76% miss
+//   Thread time:  8.10ns
+//   Cycles:       36.6  | 7.95ns
+//   Instructions: 50.1
+//   Branches:     11.40 | 4.88% miss
 
 // ================
 //  Multiplication
 // ================
-// f32                   0.429GFLOP/s |  1.897x
-// f64                   0.813GFLOP/s |  1.000x
-// f128                 56.449MFLOP/s | 14.403x
-// BigFloat(f32, i32)    0.319GFLOP/s |  2.549x
-// BigFloat(f32, i96)    0.267GFLOP/s |  3.047x
-// BigFloat(f64, i64)    0.272GFLOP/s |  2.992x
-// BigFloat(f64, i128)   0.166GFLOP/s |  4.910x
+// f32                   0.429GFLOP/s |  1.883x
+// f64                   0.807GFLOP/s |  1.000x
+// f128                 57.029MFLOP/s | 14.149x
+// BigFloat(f32, i32)    0.319GFLOP/s |  2.532x
+// BigFloat(f32, i96)    0.264GFLOP/s |  3.051x
+// BigFloat(f64, i64)    0.271GFLOP/s |  2.982x
+// BigFloat(f64, i128)   0.182GFLOP/s |  4.433x
 
 // f64
-//   Thread time:  1.29ns
-//   Cycles:       5.7   | 1.23ns
+//   Thread time:  1.26ns
+//   Cycles:       5.7   | 1.24ns
 //   Instructions: 3.0
 //   Branches:     0.01  | 0.00% miss
 // BigFloat(f64, i64)
-//   Thread time:  3.81ns
-//   Cycles:       16.9  | 3.68ns
+//   Thread time:  3.77ns
+//   Cycles:       17.0  | 3.70ns
 //   Instructions: 41.0
 //   Branches:     5.01  | 0.00% miss
 
 // ==========
 //  Division
 // ==========
-// f32                   0.354GFLOP/s |  1.782x
-// f64                   0.630GFLOP/s |  1.000x
-// f128                 23.503MFLOP/s | 26.815x
-// BigFloat(f32, i32)    0.340GFLOP/s |  1.851x
-// BigFloat(f32, i96)    0.227GFLOP/s |  2.776x
-// BigFloat(f64, i64)    0.259GFLOP/s |  2.435x
-// BigFloat(f64, i128)   0.155GFLOP/s |  4.076x
+// f32                   0.354GFLOP/s |  1.778x
+// f64                   0.628GFLOP/s |  1.000x
+// f128                 23.228MFLOP/s | 27.055x
+// BigFloat(f32, i32)    0.342GFLOP/s |  1.837x
+// BigFloat(f32, i96)    0.225GFLOP/s |  2.793x
+// BigFloat(f64, i64)    0.229GFLOP/s |  2.749x
+// BigFloat(f64, i128)   0.154GFLOP/s |  4.069x
 
 // f64
-//   Thread time:  1.66ns
+//   Thread time:  1.62ns
 //   Cycles:       7.3   | 1.59ns
 //   Instructions: 3.0
 //   Branches:     0.01  | 0.00% miss
 // BigFloat(f64, i64)
-//   Thread time:  4.01ns
-//   Cycles:       17.8  | 3.86ns
+//   Thread time:  4.44ns
+//   Cycles:       20.1  | 4.37ns
 //   Instructions: 41.0
 //   Branches:     5.01  | 0.00% miss
 
 // =========
 //  Inverse
 // =========
-// f32                   0.899GFLOP/s |  1.103x
-// f64                   0.991GFLOP/s |  1.000x
-// f128                 27.414MFLOP/s | 36.142x
-// BigFloat(f32, i32)    0.608GFLOP/s |  1.630x
-// BigFloat(f32, i96)    0.316GFLOP/s |  3.137x
-// BigFloat(f64, i64)    0.514GFLOP/s |  1.926x
-// BigFloat(f64, i128)   0.422GFLOP/s |  2.346x
+// f32                   0.897GFLOP/s |  1.097x
+// f64                   0.984GFLOP/s |  1.000x
+// f128                 27.378MFLOP/s | 35.946x
+// BigFloat(f32, i32)    0.612GFLOP/s |  1.609x
+// BigFloat(f32, i96)    0.338GFLOP/s |  2.913x
+// BigFloat(f64, i64)    0.513GFLOP/s |  1.917x
+// BigFloat(f64, i128)   0.376GFLOP/s |  2.618x
 
 // f64
-//   Thread time:  1.05ns
-//   Cycles:       4.6   | 1.01ns
+//   Thread time:  1.04ns
+//   Cycles:       4.7   | 1.02ns
 //   Instructions: 2.0
-//   Branches:     0.00  | 0.00% miss
+//   Branches:     0.00  | 0.01% miss
 // BigFloat(f64, i64)
-//   Thread time:  2.01ns
-//   Cycles:       8.9   | 1.94ns
+//   Thread time:  1.98ns
+//   Cycles:       9.0   | 1.95ns
 //   Instructions: 19.0
-//   Branches:     4.00  | 0.00% miss
+//   Branches:     3.00  | 0.00% miss
 
 // =======
 //  Power
 // =======
-// f32                  38.451MFLOP/s |  1.127x
-// f64                  43.345MFLOP/s |  1.000x
-// f128                 46.816MFLOP/s |  0.926x
-// BigFloat(f32, i32)   24.942MFLOP/s |  1.738x
-// BigFloat(f32, i96)   22.766MFLOP/s |  1.904x
-// BigFloat(f64, i64)   26.431MFLOP/s |  1.640x
-// BigFloat(f64, i128)  24.318MFLOP/s |  1.782x
+// f32                  37.886MFLOP/s |  1.159x
+// f64                  43.927MFLOP/s |  1.000x
+// f128                 49.747MFLOP/s |  0.883x
+// BigFloat(f32, i32)   26.091MFLOP/s |  1.684x
+// BigFloat(f32, i96)   23.585MFLOP/s |  1.863x
+// BigFloat(f64, i64)   26.324MFLOP/s |  1.669x
+// BigFloat(f64, i128)  23.206MFLOP/s |  1.893x
 
 // f64
-//   Thread time:  24.1ns
-//   Cycles:       106.1 | 23.1ns
-//   Instructions: 140.2
-//   Branches:     27.04 | 4.46% miss
+//   Thread time:  23.1ns
+//   Cycles:       104.7 | 22.8ns
+//   Instructions: 140.0
+//   Branches:     27.04 | 4.47% miss
 // BigFloat(f64, i64)
-//   Thread time:  39.2ns
-//   Cycles:       174.0 | 37.8ns
-//   Instructions: 206.4
-//   Branches:     30.21 | 4.64% miss
+//   Thread time:  38.7ns
+//   Cycles:       174.7 | 38.0ns
+//   Instructions: 205.2
+//   Branches:     30.95 | 4.52% miss
 
 // ===============
 //  Integer Power
 // ===============
-// f32                  21.698MFLOP/s |  1.000x
-// f64                  20.755MFLOP/s |  1.045x
-// f128                 49.920MFLOP/s |  0.435x
-// BigFloat(f32, i32)   14.539MFLOP/s |  1.492x
-// BigFloat(f32, i96)   13.399MFLOP/s |  1.619x
-// BigFloat(f64, i64)   14.652MFLOP/s |  1.481x
-// BigFloat(f64, i128)  13.411MFLOP/s |  1.618x
+// f32                  20.741MFLOP/s |  1.129x
+// f64                  23.408MFLOP/s |  1.000x
+// f128                 49.541MFLOP/s |  0.473x
+// BigFloat(f32, i32)   14.577MFLOP/s |  1.606x
+// BigFloat(f32, i96)   13.153MFLOP/s |  1.780x
+// BigFloat(f64, i64)   14.787MFLOP/s |  1.583x
+// BigFloat(f64, i128)  13.721MFLOP/s |  1.706x
 
 // f64
-//   Thread time:  49.9ns
-//   Cycles:       221.6 | 48.2ns
-//   Instructions: 233.8
-//   Branches:     47.18 | 11.66% miss
+//   Thread time:  44.0ns
+//   Cycles:       196.5 | 42.7ns
+//   Instructions: 221.9
+//   Branches:     47.18 | 10.84% miss
 // BigFloat(f64, i64)
-//   Thread time:  71.8ns
-//   Cycles:       313.9 | 68.2ns
-//   Instructions: 549.3
-//   Branches:     91.89 | 0.75% miss
+//   Thread time:  68.8ns
+//   Cycles:       311.1 | 67.6ns
+//   Instructions: 530.8
+//   Branches:     91.41 | 0.67% miss
 
 // ======
 //  Exp2
 // ======
-// f32                 122.541MFLOP/s |  1.050x
-// f64                 128.685MFLOP/s |  1.000x
-// f128                 83.288MFLOP/s |  1.545x
-// BigFloat(f32, i32)   76.905MFLOP/s |  1.673x
-// BigFloat(f32, i96)   68.311MFLOP/s |  1.884x
-// BigFloat(f64, i64)   88.783MFLOP/s |  1.449x
-// BigFloat(f64, i128)  75.350MFLOP/s |  1.708x
+// f32                 121.023MFLOP/s |  1.056x
+// f64                 127.851MFLOP/s |  1.000x
+// f128                 48.446MFLOP/s |  2.639x
+// BigFloat(f32, i32)   81.959MFLOP/s |  1.560x
+// BigFloat(f32, i96)   67.515MFLOP/s |  1.894x
+// BigFloat(f64, i64)   84.337MFLOP/s |  1.516x
+// BigFloat(f64, i128)  69.703MFLOP/s |  1.834x
 
 // f64
 //   Thread time:  8.03ns
-//   Cycles:       35.7  | 7.77ns
-//   Instructions: 25.9
-//   Branches:     6.21  | 13.12% miss
+//   Cycles:       36.0  | 7.82ns
+//   Instructions: 23.4
+//   Branches:     6.21  | 13.08% miss
 // BigFloat(f64, i64)
-//   Thread time:  11.8ns
-//   Cycles:       51.8  | 11.3ns
-//   Instructions: 60.4
-//   Branches:     13.59 | 8.62% miss
+//   Thread time:  12.2ns
+//   Cycles:       54.5  | 11.9ns
+//   Instructions: 59.9
+//   Branches:     13.59 | 8.49% miss
 
 // ======
 //  Log2
 // ======
-// f32                   0.161GFLOP/s |  1.000x
-// f64                   0.145GFLOP/s |  1.110x
-// f128                 76.906MFLOP/s |  2.092x
-// BigFloat(f32, i32)   74.886MFLOP/s |  2.149x
-// BigFloat(f32, i96)   61.844MFLOP/s |  2.602x
-// BigFloat(f64, i64)   82.915MFLOP/s |  1.941x
-// BigFloat(f64, i128)  66.644MFLOP/s |  2.414x
+// f32                   0.164GFLOP/s |  1.000x
+// f64                   0.138GFLOP/s |  1.190x
+// f128                  5.040MFLOP/s | 32.603x
+// BigFloat(f32, i32)   76.473MFLOP/s |  2.149x
+// BigFloat(f32, i96)   61.060MFLOP/s |  2.691x
+// BigFloat(f64, i64)   85.426MFLOP/s |  1.923x
+// BigFloat(f64, i128)  59.936MFLOP/s |  2.741x
 
 // f64
-//   Thread time:  7.36ns
-//   Cycles:       31.7  | 6.90ns
+//   Thread time:  7.31ns
+//   Cycles:       33.3  | 7.24ns
 //   Instructions: 45.5
 //   Branches:     5.00  | 10.00% miss
 // BigFloat(f64, i64)
-//   Thread time:  12.8ns
-//   Cycles:       55.5  | 12.1ns
-//   Instructions: 82.5
-//   Branches:     11.00 | 4.62% miss
+//   Thread time:  11.8ns
+//   Cycles:       53.8  | 11.7ns
+//   Instructions: 79.5
+//   Branches:     11.51 | 4.38% miss
 
 // ==================
 //  FormatScientific
 // ==================
-// f32                  19.618MFLOP/s |  1.000x
-// f64                  19.301MFLOP/s |  1.016x
-// f128                  2.008MFLOP/s |  9.769x
-// BigFloat(f32, i32)    3.841MFLOP/s |  5.107x
-// BigFloat(f32, i96)    3.366MFLOP/s |  5.827x
-// BigFloat(f64, i64)    0.735MFLOP/s | 26.693x
-// BigFloat(f64, i128)   0.682MFLOP/s | 28.747x
+// f32                  21.483MFLOP/s |  1.000x
+// f64                  18.892MFLOP/s |  1.137x
+// f128                  1.757MFLOP/s | 12.225x
+// BigFloat(f32, i32)    3.746MFLOP/s |  5.735x
+// BigFloat(f32, i96)    3.972MFLOP/s |  5.409x
+// BigFloat(f64, i64)    0.717MFLOP/s | 29.971x
+// BigFloat(f64, i128)   0.742MFLOP/s | 28.954x
 
 // f64
-//   Thread time:  53.9ns
-//   Cycles:       238.3 | 51.8ns
-//   Instructions: 640.8
-//   Branches:     67.54 | 3.21% miss
+//   Thread time:  53.8ns
+//   Cycles:       243.5 | 52.9ns
+//   Instructions: 614.1
+//   Branches:     67.97 | 3.23% miss
 // BigFloat(f64, i64)
-//   Thread time:  1.427us
-//   Cycles:       6259.1 | 1.36us
-//   Instructions: 14148.4
-//   Branches:     424.28 | 15.08% miss
+//   Thread time:  1.41us
+//   Cycles:       6417.5 | 1.395us
+//   Instructions: 13324.8
+//   Branches:     430.67 | 14.62% miss
 
 // =================
 //  ParseScientific
 // =================
-// f32                  27.523MFLOP/s |  1.000x
-// f64                  24.934MFLOP/s |  1.104x
-// f128                  0.920kFLOP/s | 29916.573x
-// BigFloat(f32, i32)    3.383MFLOP/s |  8.135x
-// BigFloat(f32, i96)    2.904MFLOP/s |  9.476x
-// BigFloat(f64, i64)    0.717MFLOP/s | 38.375x
-// BigFloat(f64, i128)   0.667MFLOP/s | 41.255x
+// f32                  29.941MFLOP/s |  1.000x
+// f64                  27.278MFLOP/s |  1.098x
+// f128                  0.906kFLOP/s | 33047.081x
+// BigFloat(f32, i32)    3.909MFLOP/s |  7.659x
+// BigFloat(f32, i96)    3.797MFLOP/s |  7.884x
+// BigFloat(f64, i64)    0.678MFLOP/s | 44.173x
+// BigFloat(f64, i128)   0.667MFLOP/s | 44.905x
 
 // f64
-//   Thread time:  42.4ns
-//   Cycles:       184.5 | 40.1ns
-//   Instructions: 409.9
-//   Branches:     62.64 | 3.19% miss
+//   Thread time:  37.1ns
+//   Cycles:       168.6 | 36.7ns
+//   Instructions: 392.8
+//   Branches:     61.00 | 3.22% miss
 // BigFloat(f64, i64)
-//   Thread time:  1.445us
-//   Cycles:       6413.7 | 1.394us
-//   Instructions: 14367.2
-//   Branches:     513.18 | 12.84% miss
+//   Thread time:  1.495us
+//   Cycles:       6786.5 | 1.475us
+//   Instructions: 13876.8
+//   Branches:     611.70 | 10.91% miss
 
 pub fn main(init: std.process.Init) !void {
     var stdout_writer = Io.File.stdout().writer(init.io, &.{});
@@ -380,7 +381,7 @@ const Bench = struct {
         for (perf_measurements, &self.perf_fds) |measurement, *perf_fd| {
             var attr: linux.perf_event_attr = .{
                 .type = PERF.TYPE.HARDWARE,
-                .config = @intFromEnum(measurement),
+                .config = @backingInt(measurement),
                 .flags = .{
                     .disabled = true,
                     .exclude_kernel = true,
@@ -507,7 +508,7 @@ fn bench(
         \\ {0s}
         \\{1s}
         \\
-    , .{ name, "=" ** (name.len + 2) });
+    , .{ name, @as([name.len + 2]u8, @splat('=')) });
 
     var debug_allocator: std.heap.DebugAllocator(.{}) = .init;
     defer _ = debug_allocator.deinit();
@@ -525,7 +526,7 @@ fn bench(
     var iter_counts: [types.len]u64 = undefined;
     var results: [types.len]Bench.Result = undefined;
 
-    const InputSlice = @typeInfo(@TypeOf(run)).@"fn".params[1].type;
+    const InputSlice = @typeInfo(@TypeOf(run)).@"fn".param_types[1];
     inline for (types, 0..) |T, i| {
         const InputT = if (InputSlice) |IS| @typeInfo(IS).pointer.child else T;
         const alloc, const free = getAllocFree(InputT);
