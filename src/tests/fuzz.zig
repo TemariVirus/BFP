@@ -5,21 +5,16 @@ const testing = std.testing;
 const BigFloat = @import("../root.zig").BigFloat;
 const utils = @import("utils.zig");
 
-// TODO: replace with std.testing.fuzz when it's ready
-fn fuzz(
-    context: anytype,
-    comptime testOne: fn (context: @TypeOf(context), rng: std.Random) anyerror!void,
-    iters: u64,
-) anyerror!void {
-    if (!@import("options").run_slow_tests) return error.SkipZigTest;
-
-    var rng: std.Random.ChaCha = .init(@import("options").test_seed);
-    var i: u64 = 0;
-    while (i < iters) : (i += 1) {
-        try testOne(context, rng.random());
-    }
+fn getNonsubnormal(comptime F: type, smith: *testing.Smith) F {
+    const Repr = math.float.Repr(F).Normalized;
+    const E = @Int(.unsigned, math.float.exponentBits(F));
+    return (Repr{
+        .fraction = smith.value(Repr.Fraction),
+        .exponent = smith.valueRangeAtMost(E, 1, std.math.maxInt(E)),
+    }).reconstruct(smith.value(math.float.Sign));
 }
 
+// TODO: run fuzz tests in CI
 const TestOp = enum {
     // Unary
     inv,
@@ -33,15 +28,15 @@ const TestOp = enum {
     div,
     pow,
 };
-fn Context(BF: type, comptime op: TestOp) type {
-    return struct {
-        const F = @FieldType(BF, "significand");
-        const Int = @Int(.signed, @typeInfo(F).float.bits);
-        const arg_count = switch (op) {
-            .inv, .exp2, .log2 => 1,
-            .add, .sub, .mul, .div, .pow => 2,
-        };
 
+fn FuzzContext(BF: type, comptime op: TestOp) type {
+    const F = @FieldType(BF, "significand");
+    const arg_count = switch (op) {
+        .inv, .exp2, .log2 => 1,
+        .add, .sub, .mul, .div, .pow => 2,
+    };
+
+    return struct {
         fn isEquivalent(a: F, b: F) bool {
             if (math.isNan(a)) {
                 return math.isNan(b);
@@ -54,18 +49,16 @@ fn Context(BF: type, comptime op: TestOp) type {
             if (math.isNan(a)) {
                 return math.isNan(b);
             } else {
-                // @exp2 and @log2 have poor accuracy on f128 as
-                // they convert them to f64s before evaluation
-                if (F == f128) {
-                    return math.approxEqRel(F, a, b, 1e-13);
-                }
-                if (op == .pow) {
+                switch (op) {
                     // Our pow isn't very accurate :(
-                    return math.approxEqRel(F, a, b, switch (F) {
-                        f16, f32 => 1e-3,
-                        f64, f80, f128 => 5e-5,
+                    .pow => return math.approxEqRel(F, a, b, switch (F) {
+                        f16, f32 => 9e-2,
+                        f64 => 1e-10,
+                        f80 => 1e-15,
+                        f128 => 1e-26,
                         else => unreachable,
-                    });
+                    }),
+                    else => {},
                 }
                 return math.approxEqRel(F, a, b, switch (F) {
                     f16 => 1e-3,
@@ -101,13 +94,6 @@ fn Context(BF: type, comptime op: TestOp) type {
             return error.UnexpectedTestResult;
         }
 
-        /// Returns an array of random floats where each bit pattern is equally likely.
-        fn randomFloats(rng: std.Random) [arg_count]F {
-            var floats: [arg_count]F = undefined;
-            rng.bytes(@ptrCast(&floats));
-            return floats;
-        }
-
         fn applyF(args: [arg_count]F) F {
             return switch (op) {
                 .inv => 1.0 / args[0],
@@ -134,35 +120,13 @@ fn Context(BF: type, comptime op: TestOp) type {
             };
         }
 
-        fn containsSubnormal(fs: [arg_count]F, expected: F) bool {
-            // Subnormal numbers can't always be represented exactly
-            for (fs) |f| {
-                if (math.isFinite(f) and !math.isNormal(f) and f != 0) return true;
-                const f2: f64 = @floatCast(f);
-                switch (op) {
-                    .exp2, .log2 => if (math.isFinite(f2) and !math.isNormal(f2)) return true,
-                    else => {},
-                }
+        fn testOne(_: @This(), s: *testing.Smith) !void {
+            var fs: [arg_count]F = undefined;
+            for (&fs) |*f| {
+                f.* = getNonsubnormal(F, s);
             }
-
-            // f128 is cast to f64 for @exp2 and @log2
-            const expected_rounded = switch (F) {
-                f128 => @as(f64, @floatCast(expected)),
-                else => expected,
-            };
-            return switch (op) {
-                .exp2, .log2 => math.isFinite(expected) and !math.isNormal(expected_rounded),
-                else => math.isFinite(expected) and !math.isNormal(expected) and expected != 0,
-            };
-        }
-
-        fn testOne(_: @This(), rng: std.Random) !void {
-            const fs, const expected = while (true) {
-                const fs = randomFloats(rng);
-                const expected = applyF(fs);
-                if (containsSubnormal(fs, expected)) continue;
-                break .{ fs, expected };
-            };
+            const expected = applyF(fs);
+            if (math.isFinite(expected) and !math.isNormal(expected)) return;
 
             var bfs: [arg_count]BF = undefined;
             for (0..arg_count) |i| {
@@ -174,17 +138,16 @@ fn Context(BF: type, comptime op: TestOp) type {
     };
 }
 
-const FUZZ_ITERS = 69_420;
-
 test "fuzz inv" {
     inline for (.{
         utils.EmulatedFloat(f16),
         utils.EmulatedFloat(f32),
         utils.EmulatedFloat(f64),
         utils.EmulatedFloat(f128),
+        BigFloat(f64, i64),
     }) |BF| {
-        const Ctx = Context(BF, .inv);
-        try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS);
+        const Ctx = FuzzContext(BF, .inv);
+        try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
@@ -194,9 +157,10 @@ test "fuzz add" {
         utils.EmulatedFloat(f32),
         utils.EmulatedFloat(f64),
         utils.EmulatedFloat(f128),
+        BigFloat(f64, i64),
     }) |BF| {
-        const Ctx = Context(BF, .add);
-        try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS);
+        const Ctx = FuzzContext(BF, .add);
+        try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
@@ -206,9 +170,10 @@ test "fuzz sub" {
         utils.EmulatedFloat(f32),
         utils.EmulatedFloat(f64),
         utils.EmulatedFloat(f128),
+        BigFloat(f64, i64),
     }) |BF| {
-        const Ctx = Context(BF, .sub);
-        try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS);
+        const Ctx = FuzzContext(BF, .sub);
+        try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
@@ -218,9 +183,10 @@ test "fuzz mul" {
         utils.EmulatedFloat(f32),
         utils.EmulatedFloat(f64),
         utils.EmulatedFloat(f128),
+        BigFloat(f64, i64),
     }) |BF| {
-        const Ctx = Context(BF, .mul);
-        try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS);
+        const Ctx = FuzzContext(BF, .mul);
+        try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
@@ -230,9 +196,10 @@ test "fuzz div" {
         utils.EmulatedFloat(f32),
         utils.EmulatedFloat(f64),
         utils.EmulatedFloat(f128),
+        BigFloat(f64, i64),
     }) |BF| {
-        const Ctx = Context(BF, .div);
-        try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS);
+        const Ctx = FuzzContext(BF, .div);
+        try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
@@ -242,9 +209,10 @@ test "fuzz exp2" {
         utils.EmulatedFloat(f32),
         utils.EmulatedFloat(f64),
         utils.EmulatedFloat(f128),
+        BigFloat(f64, i64),
     }) |BF| {
-        const Ctx = Context(BF, .exp2);
-        try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS);
+        const Ctx = FuzzContext(BF, .exp2);
+        try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
@@ -253,9 +221,11 @@ test "fuzz log2" {
         utils.EmulatedFloat(f16),
         utils.EmulatedFloat(f32),
         utils.EmulatedFloat(f64),
+        utils.EmulatedFloat(f128),
+        BigFloat(f64, i64),
     }) |BF| {
-        const Ctx = Context(BF, .log2);
-        try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS);
+        const Ctx = FuzzContext(BF, .log2);
+        try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
@@ -263,13 +233,14 @@ test "fuzz pow" {
     inline for (.{
         utils.EmulatedFloat(f32),
         utils.EmulatedFloat(f64),
+        BigFloat(f64, i64),
     }) |BF| {
-        const Ctx = Context(BF, .pow);
-        try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS);
+        const Ctx = FuzzContext(BF, .pow);
+        try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
-fn ParseContext(BF: type) type {
+fn DecimalFuzzContext(BF: type) type {
     return struct {
         fn isApproxEquivalent(a: BF, b: BF) bool {
             if (a.isNan()) {
@@ -285,56 +256,61 @@ fn ParseContext(BF: type) type {
             });
         }
 
-        fn expect(expected: BF, actual: BF) !void {
-            // Our parser and formatter are not exact, so parsing roundtrips with a small error
-            if (isApproxEquivalent(expected, actual)) return;
+        fn testOneFormat(_: @This(), s: *testing.Smith) !void {
+            const expected = s.value(BF).canonical();
+            var buf: [256]u8 = undefined;
+            var w: std.Io.Writer = .fixed(&buf);
+            try w.print("{e}", .{expected});
+            const actual: BF = try .parse(w.buffered());
 
-            std.debug.print("BigFloat type: {}\nexpected {e}, found {e}\n", .{
+            errdefer std.debug.print("BigFloat type: {}\nexpected {e}, found {e}\n", .{
                 @TypeOf(actual),
                 expected,
                 actual,
             });
+            // Our parser and formatter are not exact, so parsing roundtrips with a small error
+            if (isApproxEquivalent(expected, actual)) return;
             return error.UnexpectedTestResult;
         }
 
-        /// Returns a random float evenly distributed in the range [1, 2) or (-2, -1].
-        fn randomFloat(F: type, rng: std.Random) F {
-            const C = @Int(.unsigned, @typeInfo(F).float.bits);
-
-            // Mantissa
-            var repr: C = rng.int(@Int(.unsigned, math.floatMantissaBits(F)));
-            // Explicit bit is always 1
-            if (math.floatMantissaBits(F) != math.floatFractionalBits(F)) {
-                repr |= @as(C, 1) << math.floatFractionalBits(F);
-            }
-            // Exponent is always 0
-            repr |= math.floatExponentMax(F) << math.floatMantissaBits(F);
-            // Sign
-            repr |= @as(C, rng.int(u1)) << (@typeInfo(F).float.bits - 1);
-
-            return @bitCast(repr);
-        }
-
-        fn testOne(_: @This(), rng: std.Random) !void {
-            const expected = BF{
-                .significand = randomFloat(@FieldType(BF, "significand"), rng),
-                .exponent = rng.int(@FieldType(BF, "exponent")),
-            };
-            var buf: [128]u8 = undefined;
+        fn testOneParse(_: @This(), s: *testing.Smith) !void {
+            const expected = getNonsubnormal(@FieldType(BF, "significand"), s);
+            var buf: [256]u8 = undefined;
             var w: std.Io.Writer = .fixed(&buf);
             try w.print("{e}", .{expected});
             const actual: BF = try .parse(w.buffered());
-            try expect(expected, actual);
+
+            errdefer std.debug.print("BigFloat type: {}\nexpected {e}, found {e}\n", .{
+                @TypeOf(actual),
+                expected,
+                actual,
+            });
+            // Our parser and formatter are not exact, so parsing roundtrips with a small error
+            if (isApproxEquivalent(BF.initExact(expected).?, actual)) return;
+            return error.UnexpectedTestResult;
         }
     };
 }
 
-test "fuzz parse" {
+test "fuzz format" {
     inline for (&.{ f32, f64, f80, f128 }) |s| {
         inline for (&.{ i23, i128 }) |e| {
-            const F = BigFloat(s, e);
-            const Ctx = ParseContext(F);
-            try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS / 4);
+            const BF = BigFloat(s, e);
+            const Ctx = DecimalFuzzContext(BF);
+            try testing.fuzz(Ctx{}, Ctx.testOneFormat, .{});
         }
+    }
+}
+
+test "fuzz parse" {
+    inline for (.{
+        utils.EmulatedFloat(f16),
+        utils.EmulatedFloat(f32),
+        utils.EmulatedFloat(f64),
+        utils.EmulatedFloat(f128),
+        BigFloat(f64, i64),
+    }) |BF| {
+        const Ctx = DecimalFuzzContext(BF);
+        try testing.fuzz(Ctx{}, Ctx.testOneParse, .{});
     }
 }

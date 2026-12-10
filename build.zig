@@ -1,7 +1,5 @@
 const std = @import("std");
 
-var test_options_mod: *std.Build.Module = undefined;
-
 pub fn build(b: *std.Build) !void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
@@ -13,57 +11,40 @@ pub fn build(b: *std.Build) !void {
     });
 
     const test_options = b.addOptions();
-    test_options.addOption([32]u8, "test_seed", try getTestSeed(b));
     test_options.addOption(bool, "run_slow_tests", b.option(
         bool,
         "run_slow_tests",
         "Whether to run slow tests.",
     ) orelse false);
-    test_options_mod = test_options.createModule();
+    const test_options_mod = test_options.createModule();
 
-    testStep(b, target, optimize);
-    testCrossStep(b, optimize);
+    testStep(b, target, optimize, test_options_mod);
+    testCrossStep(b, test_options_mod);
     benchStep(b, target);
     generateListsStep(b, optimize);
-}
-
-fn getTestSeed(b: *std.Build) ![32]u8 {
-    var seed: [32]u8 = @splat(0);
-    const is_root = b.package.pkg_hash.len == 0;
-    if (!is_root) return seed;
-
-    const seed_hex = b.option(
-        []const u8,
-        "test_seed",
-        "Seed to use for random tests. Defaults to the current commit hash",
-    ) orelse b.run(&.{ "git", "rev-parse", "--verify", "HEAD" });
-    if (seed_hex.len < 40) {
-        return error.SeedTooShort;
-    }
-
-    _ = try std.fmt.hexToBytes(&seed, seed_hex[0..40]);
-    return seed;
 }
 
 fn testStep(
     b: *std.Build,
     target: std.Build.ResolvedTarget,
     optimize: std.lang.OptimizeMode,
+    test_options: *std.Build.Module,
 ) void {
     const unit_tests = b.addTest(.{
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/root.zig"),
             .target = target,
             .optimize = optimize,
-            .imports = &.{.{ .name = "options", .module = test_options_mod }},
+            .imports = &.{.{ .name = "options", .module = test_options }},
         }),
     });
+
     const run_unit_tests = b.addRunArtifact(unit_tests);
     const test_step = b.step("test", "Run unit tests");
     test_step.dependOn(&run_unit_tests.step);
 }
 
-fn testCrossStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
+fn testCrossStep(b: *std.Build, test_options: *std.Build.Module) void {
     const test_step = b.step("test-cross", "Run tests on multiple architectures");
     for ([_]std.Target.Query{
         .{ .cpu_arch = .arm, .cpu_model = .baseline },
@@ -103,15 +84,14 @@ fn testCrossStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
             tq.os_tag = .linux;
         }
         const target = b.resolveTargetQuery(tq);
-        const is_compile_slow = target.result.cpu.arch == .x86 or target.result.os.tag == .wasi;
 
         const unit_tests = b.addTest(.{
             .name = b.fmt("unit {s}", .{target.result.cpu.model.name}),
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/root.zig"),
                 .target = target,
-                .optimize = if (is_compile_slow) .ReleaseSafe else optimize,
-                .imports = &.{.{ .name = "options", .module = test_options_mod }},
+                .optimize = .ReleaseSafe,
+                .imports = &.{.{ .name = "options", .module = test_options }},
             }),
         });
         const run_unit_tests = b.addRunArtifact(unit_tests);
@@ -122,7 +102,7 @@ fn testCrossStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
             .root_module = b.createModule(.{
                 .root_source_file = b.path("scripts/test_lists.zig"),
                 .target = target,
-                .optimize = if (is_compile_slow) .ReleaseSafe else optimize,
+                .optimize = .ReleaseSafe,
                 .imports = &.{.{ .name = "BFP", .module = b.package.modules.get("BFP").? }},
             }),
         });
