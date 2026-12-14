@@ -170,6 +170,7 @@ pub fn BigFloat(comptime float_options: Options) type {
             comptime assert(@typeInfo(FloatT) == .float);
 
             const f: FloatT = @floatCast(self.significand);
+            // Range of significand doesn't matter if the range of exponent is at least i16
             return math.ldexp(f, math.lossyCast(i32, self.exponent));
         }
 
@@ -416,7 +417,7 @@ pub fn BigFloat(comptime float_options: Options) type {
         }
 
         /// Returns a value with the magnitude of `magnitude` and the sign of `_sign`.
-        pub fn copysign(magnitude: Self, _sign: S) Self {
+        pub fn copysign(magnitude: Self, _sign: anytype) Self {
             return .{
                 .significand = math.copysign(magnitude.significand, _sign),
                 .exponent = magnitude.exponent,
@@ -454,6 +455,8 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///
         /// NaN values are never considered equal to any value.
         pub fn eql(lhs: Self, rhs: Self) bool {
+            assert(lhs.isCanonical());
+            assert(rhs.isCanonical());
             return lhs.significand == rhs.significand and lhs.exponent == rhs.exponent;
         }
 
@@ -487,6 +490,8 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///
         /// This function always returns `false` if either `lhs` or `rhs` is NaN.
         pub fn gt(lhs: Self, rhs: Self) bool {
+            assert(lhs.isCanonical());
+            assert(rhs.isCanonical());
             return if (shouldCmpExp(lhs, rhs))
                 lhs.signBit() == (lhs.exponent < rhs.exponent)
             else
@@ -497,6 +502,8 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///
         /// This function always returns `false` if either `lhs` or `rhs` is NaN.
         pub fn gte(lhs: Self, rhs: Self) bool {
+            assert(lhs.isCanonical());
+            assert(rhs.isCanonical());
             return if (shouldCmpExp(lhs, rhs))
                 lhs.signBit() == (lhs.exponent < rhs.exponent)
             else
@@ -507,6 +514,8 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///
         /// This function always returns `false` if either `lhs` or `rhs` is NaN.
         pub fn lt(lhs: Self, rhs: Self) bool {
+            assert(lhs.isCanonical());
+            assert(rhs.isCanonical());
             return if (shouldCmpExp(lhs, rhs))
                 lhs.signBit() == (lhs.exponent > rhs.exponent)
             else
@@ -517,6 +526,8 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///
         /// This function always returns `false` if either `lhs` or `rhs` is NaN.
         pub fn lte(lhs: Self, rhs: Self) bool {
+            assert(lhs.isCanonical());
+            assert(rhs.isCanonical());
             return if (shouldCmpExp(lhs, rhs))
                 lhs.signBit() == (lhs.exponent > rhs.exponent)
             else
@@ -547,6 +558,8 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///  - `+-0   => +-inf`
         ///  - `+-inf => +-0`
         pub fn inv(self: Self) Self {
+            assert(self.isCanonical());
+
             if (!self.isFinite() or self.significand == 0) {
                 @branchHint(.unlikely);
                 comptime assert(nan.exponent == inf.exponent);
@@ -686,8 +699,10 @@ pub fn BigFloat(comptime float_options: Options) type {
                     .exponent = inf.exponent,
                 };
             }
+
+            assert(lhs.isCanonical());
+            assert(rhs.isCanonical());
             if (lhs.significand == 0 or rhs.significand == 0) {
-                assert(lhs.exponent == 0 or rhs.exponent == 0);
                 return .{
                     .significand = lhs.significand + rhs.significand,
                     .exponent = lhs.exponent + rhs.exponent,
@@ -731,6 +746,9 @@ pub fn BigFloat(comptime float_options: Options) type {
                     .exponent = inf.exponent,
                 };
             }
+
+            assert(lhs.isCanonical());
+            assert(rhs.isCanonical());
             if (lhs.significand == 0 or rhs.significand == 0) {
                 assert(lhs.exponent == 0 or rhs.exponent == 0);
                 return .{
@@ -767,6 +785,9 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///  - `+-inf * +-0 => nan`
         ///  - `+-0 * +-inf => nan`
         pub fn mul(lhs: Self, rhs: Self) Self {
+            assert(lhs.isCanonical());
+            assert(rhs.isCanonical());
+
             const significand = lhs.significand * rhs.significand;
             if (!math.isFinite(significand) or significand == 0) {
                 comptime assert(nan.exponent == inf.exponent);
@@ -798,6 +819,9 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///  - `0 / 0         => nan`
         ///  - `+-x / 0       => +-inf` for x != 0
         pub fn div(lhs: Self, rhs: Self) Self {
+            assert(lhs.isCanonical());
+            assert(rhs.isCanonical());
+
             const significand = lhs.significand / rhs.significand;
             if (!math.isFinite(significand) or significand == 0) {
                 comptime assert(nan.exponent == inf.exponent);
@@ -848,6 +872,8 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///  - pow(nan, y)    = nan    for y != +-0
         ///  - pow(x, nan)    = nan    for x != 1
         pub fn pow(base: Self, power: Self) Self {
+            assert(base.isCanonical());
+            assert(power.isCanonical());
             // x^y = 2^(log2(x) * y)
 
             if (power.significand == 0 or base.eql(one)) return one;
@@ -915,6 +941,7 @@ pub fn BigFloat(comptime float_options: Options) type {
         pub fn powi(base: Self, power: E) Self {
             if (power == 0) return one;
 
+            assert(base.isCanonical());
             if (power < 0) {
                 const inverse: Self = base.inv();
                 // -power can overflow
@@ -978,6 +1005,7 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///  - `-inf => 0`
         ///  - `nan  => nan`
         pub fn exp2(self: Self) Self {
+            assert(self.isCanonical());
             // 2^(s * 2^e) = 2^(i + f) ; 0 <= f < 1
             //             = 2^f * 2^i ; 1 <= s < 2
             // i = floor(s * 2^e)      ; i >= 0
@@ -1033,6 +1061,7 @@ pub fn BigFloat(comptime float_options: Options) type {
         ///  - `+inf => +inf`
         ///  - `nan  => nan`
         pub fn log2(self: Self) Self {
+            assert(self.isCanonical());
             // log2(s * 2^e) = log2(s) + e
 
             // Use extra bits for accuracy
