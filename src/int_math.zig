@@ -24,18 +24,20 @@ pub fn mulHigh(T: type, a: T, b: T) T {
         return @truncate(result >> bits);
     }
 
-    const shift = bits / 2;
+    const shift = @divExact(bits, 2);
     const mask = (1 << shift) - 1;
     const al = a & mask;
     const ah = a >> shift;
     const bl = b & mask;
     const bh = b >> shift;
 
+    const ll = al * bl;
     const lh = al * bh;
     const hl = ah * bl;
-    const m, const of = @addWithOverflow(lh, hl);
     const hh = ah * bh;
-    return hh + (m >> shift) + (@as(T, of) << (bits - shift));
+    var m, const of1 = @addWithOverflow(lh, hl);
+    m, const of2 = @addWithOverflow(m, ll >> shift);
+    return hh + (m >> shift) + (@as(T, of1) << shift) + @as(T, of2);
 }
 
 /// Returns the first `bits` bits of `log2(x)` truncated.
