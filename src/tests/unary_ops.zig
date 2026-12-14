@@ -57,7 +57,7 @@ test "neg" {
 
 fn testInv(F: type, x: @FieldType(F, "significand")) !void {
     const fr = std.math.frexp(x);
-    const ans = F.normalize(.{
+    const ans = F.canonical(.{
         .significand = 1 / fr.significand,
         .exponent = @intCast(-fr.exponent),
     });

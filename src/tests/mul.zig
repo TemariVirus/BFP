@@ -6,7 +6,7 @@ const utils = @import("../test_utils.zig");
 fn testMul(F: type, lhs: @FieldType(F, "significand"), rhs: @FieldType(F, "significand")) !void {
     const _l = std.math.frexp(lhs);
     const _r = std.math.frexp(rhs);
-    const ans = F.normalize(.{
+    const ans = F.canonical(.{
         .significand = _l.significand * _r.significand,
         .exponent = @intCast(_l.exponent + _r.exponent),
     });

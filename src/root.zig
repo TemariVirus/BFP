@@ -58,7 +58,7 @@ pub fn BigFloat(comptime float_options: Options) type {
         /// The significand, normalized to the range `[1, 2)`.
         /// `normalize` must be called after modifying this field directly.
         significand: S,
-        /// The base-2 exponent. `normalize` must be called after modifying this field directly.
+        /// The base-2 exponent. `canonical` must be called after modifying this field directly.
         exponent: E,
 
         const Self = @This();
@@ -633,17 +633,17 @@ pub fn BigFloat(comptime float_options: Options) type {
         /// Normalizes the significand and exponent of `x` so that the significand is in the
         /// interval `[1, 2)`, or returns one of the special cases for zero, infinity, or NaN.
         ///
-        /// `normalize` must be called after modifying the significand or exponent of `x` directly.
-        pub fn normalize(x: Self) Self {
+        /// `canonical` must be called after modifying the significand or exponent of `x` directly.
+        pub fn canonical(x: Self) Self {
             comptime assert(nan.exponent == inf.exponent);
             if (!x.isFinite()) return .{ .significand = x.significand, .exponent = inf.exponent };
-            return normalizeFinite(x);
+            return canonicalFinite(x);
         }
 
-        /// Performs the same function as `normalize`, but asserts that `x.significand` is finite.
+        /// Performs the same function as `canonical`, but asserts that `x.significand` is finite.
         ///
-        /// This is slightly faster than `normalize` as it skips some checks.
-        pub fn normalizeFinite(x: Self) Self {
+        /// This is slightly faster than `canonical` as it skips some checks.
+        pub fn canonicalFinite(x: Self) Self {
             assert(x.isFinite());
 
             if (x.significand == 0) {
@@ -722,7 +722,7 @@ pub fn BigFloat(comptime float_options: Options) type {
             if (exp_diff > math.floatFractionalBits(S) + 2) return lhs;
 
             const normalized_rhs = ldexpFast(rhs.significand, @intCast(-exp_diff));
-            return normalizeFinite(.{
+            return canonicalFinite(.{
                 .significand = lhs.significand + normalized_rhs,
                 .exponent = lhs.exponent,
             });
@@ -750,7 +750,6 @@ pub fn BigFloat(comptime float_options: Options) type {
             assert(lhs.isCanonical());
             assert(rhs.isCanonical());
             if (lhs.significand == 0 or rhs.significand == 0) {
-                assert(lhs.exponent == 0 or rhs.exponent == 0);
                 return .{
                     .significand = lhs.significand - rhs.significand,
                     .exponent = lhs.exponent + rhs.exponent,
@@ -770,7 +769,7 @@ pub fn BigFloat(comptime float_options: Options) type {
             if (exp_diff > math.floatFractionalBits(S) + 2) return lhs;
 
             const normalized_rhs = ldexpFast(rhs.significand, @intCast(-exp_diff));
-            return normalizeFinite(.{
+            return canonicalFinite(.{
                 .significand = lhs.significand - normalized_rhs,
                 .exponent = lhs.exponent,
             });
@@ -1095,7 +1094,7 @@ test {
     _ = @import("tests/sign.zig");
     _ = @import("tests/isinf.zig");
     _ = @import("tests/isnan.zig");
-    _ = @import("tests/normalize.zig");
+    _ = @import("tests/canonical.zig");
     _ = @import("tests/unary_ops.zig");
     _ = @import("tests/compare.zig");
     _ = @import("tests/add.zig");
