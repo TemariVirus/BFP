@@ -104,8 +104,8 @@ pub fn BigFloat(comptime float_options: Options) type {
                     // Bit shift to ensure x fits in the range of S
                     var significand: S = @floatFromInt((x >> @intCast(shift)) + round_up);
                     significand = math.ldexp(significand, shift - exponent);
-                    if (significand == 2) {
-                        significand = 1;
+                    if (@abs(significand) == 2) {
+                        significand *= 0.5;
                         exponent += 1;
                     }
                     if (exponent > math.maxInt(E)) {
@@ -128,8 +128,8 @@ pub fn BigFloat(comptime float_options: Options) type {
                     const significand, const exponent = blk: {
                         var significand: S = @floatCast(2 * fr.significand);
                         var exponent = fr.exponent - 1;
-                        if (significand == 2) {
-                            significand = 1;
+                        if (@abs(significand) == 2) {
+                            significand *= 0.5;
                             exponent += 1;
                         }
                         break :blk .{ significand, exponent };
