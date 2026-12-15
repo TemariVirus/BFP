@@ -2,7 +2,7 @@ const std = @import("std");
 const math = std.math;
 const testing = std.testing;
 
-const utils = @import("../test_utils.zig");
+const utils = @import("utils.zig");
 
 test "toFloat" {
     inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i16, i19, i32 })) |F| {

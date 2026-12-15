@@ -2,7 +2,7 @@ const std = @import("std");
 const testing = std.testing;
 
 const BigFloat = @import("../root.zig").BigFloat;
-const utils = @import("../test_utils.zig");
+const utils = @import("utils.zig");
 
 test "format" {
     inline for (utils.bigFloatTypes(&.{ f64, f128 }, &.{ i23, i64 })) |F| {

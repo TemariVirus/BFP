@@ -1,7 +1,7 @@
 const std = @import("std");
 const testing = std.testing;
 
-const utils = @import("../test_utils.zig");
+const utils = @import("utils.zig");
 
 fn testDiv(F: type, lhs: @FieldType(F, "significand"), rhs: @FieldType(F, "significand")) !void {
     const _l = std.math.frexp(lhs);

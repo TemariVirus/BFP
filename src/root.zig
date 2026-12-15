@@ -16,7 +16,7 @@ const _log2 = @import("log2.zig").log2;
 const formatting = @import("format.zig");
 const parsing = @import("parse.zig");
 const schubfach = @import("schubfach.zig");
-const test_utils = @import("test_utils.zig");
+const test_utils = @import("tests/utils.zig");
 
 /// Represents a floating-point number as `significand * 2^exponent`.
 /// `abs(significand)` is in the interval `[1, 2)`.
@@ -1095,6 +1095,7 @@ test {
     _ = @import("tests/log.zig");
     _ = @import("tests/pow.zig");
 
+    _ = @import("tests/format_exhaustive.zig");
     _ = @import("tests/fuzz.zig");
 }
 

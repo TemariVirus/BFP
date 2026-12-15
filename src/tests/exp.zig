@@ -1,7 +1,7 @@
 const std = @import("std");
 const testing = std.testing;
 
-const utils = @import("../test_utils.zig");
+const utils = @import("utils.zig");
 
 test "exp2" {
     inline for (utils.bigFloatTypes(&.{ f64, f80, f128 }, &.{ i31, i64 })) |F| {

@@ -2,7 +2,7 @@ const std = @import("std");
 const math = std.math;
 const testing = std.testing;
 
-const utils = @import("../test_utils.zig");
+const utils = @import("utils.zig");
 
 test "pow" {
     const large_power_tolerance = 1e-7;

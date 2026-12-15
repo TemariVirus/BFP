@@ -3,7 +3,7 @@ const math = std.math;
 const testing = std.testing;
 
 const BigFloat = @import("../root.zig").BigFloat;
-const utils = @import("../test_utils.zig");
+const utils = @import("utils.zig");
 
 // TODO: replace with std.testing.fuzz when it's ready
 fn fuzz(

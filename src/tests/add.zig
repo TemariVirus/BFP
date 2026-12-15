@@ -1,7 +1,7 @@
 const std = @import("std");
 const testing = std.testing;
 
-const utils = @import("../test_utils.zig");
+const utils = @import("utils.zig");
 
 fn testAdd(F: type, lhs: @FieldType(F, "significand"), rhs: @FieldType(F, "significand")) !void {
     try utils.expectBitwiseEqual(

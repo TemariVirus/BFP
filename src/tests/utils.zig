@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const BigFloat = @import("root.zig").BigFloat;
+const BigFloat = @import("../root.zig").BigFloat;
 
 /// The default relative error tolerance for operations on f64 significands.
 pub const f64_error_tolerance = 2.220446049250313e-14; // 10 ^ (-log_10(2^52) + 2)

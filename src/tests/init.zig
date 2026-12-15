@@ -3,7 +3,7 @@ const math = std.math;
 const testing = std.testing;
 
 const BigFloat = @import("../root.zig").BigFloat;
-const utils = @import("../test_utils.zig");
+const utils = @import("utils.zig");
 
 test "init" {
     inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
