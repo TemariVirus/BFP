@@ -69,7 +69,6 @@ test "init" {
     const Small = BigFloat(.{
         .Significand = f16,
         .Exponent = i5,
-        .bake_render = false,
     });
     try testing.expectEqual(Small{
         .significand = 1,
@@ -166,7 +165,6 @@ test "initExact" {
     const Small = BigFloat(.{
         .Significand = f16,
         .Exponent = i5,
-        .bake_render = false,
     });
     try testing.expectEqual(null, Small.initExact(9.99999e-1));
     try testing.expectEqual(null, Small.initExact(1023.25));

@@ -335,7 +335,6 @@ test "fuzz parse" {
             const F = BigFloat(.{
                 .Significand = s,
                 .Exponent = e,
-                .bake_render = true,
             });
             const Ctx = ParseContext(F);
             try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS / 4);

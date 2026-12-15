@@ -71,7 +71,20 @@ pub fn log2(comptime bits: u16, x: comptime_int) @Int(.unsigned, bits) {
     return result;
 }
 
-/// Returns `round(2^b / x)`, where `b` is `@typeInfo(@TypeOf(x)).int.bits`. Ties are rounded to +inf.
+/// Returns the first `bits` bits of `log10(2)` truncated.
+pub fn log10_2(comptime bits: u16) @Int(.unsigned, bits) {
+    // We usually need at least 1 guard bit
+    var guard = 1;
+    while (true) : (guard += 1) {
+        @setEvalBranchQuota(10 * @as(u32, bits + guard));
+        const a = log2(bits + guard, 10);
+        const low = inverse(a + 1) >> guard;
+        const high = inverse(a) >> guard;
+        if (low == high) return low;
+    }
+}
+
+/// Returns `floor(2^b / x)`, where `b` is `@typeInfo(@TypeOf(x)).int.bits`.
 pub fn inverse(x: anytype) @TypeOf(x) {
     const T = @TypeOf(x);
     const bits: comptime_int = @typeInfo(T).int.bits;
@@ -99,7 +112,7 @@ pub fn sqrt(T: type, n: T) T {
     comptime assert(@typeInfo(T).int.signedness == .unsigned);
 
     const m = n - 1; // Round down
-    // Halfing the number of bits is very close to square rooting
+    // Halving the number of bits is very close to square rooting
     const digit_count = @typeInfo(T).int.bits - @clz(n);
     var x: T = n >> @intCast(digit_count / 2);
     while (true) {

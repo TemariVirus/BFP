@@ -190,7 +190,7 @@ test "parse decimal" {
             try F.parse("123.456e-1234567890123456789012345678901234567890"),
         );
 
-        @setEvalBranchQuota(50000);
+        @setEvalBranchQuota(150000);
         const max_value_str = std.fmt.comptimePrint("{e}", .{F.max_value});
         const min_value_str = std.fmt.comptimePrint("{e}", .{F.min_value});
         try testing.expectEqual(

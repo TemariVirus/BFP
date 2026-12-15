@@ -101,7 +101,6 @@ test "formatDecimal" {
     const Tiny = BigFloat(.{
         .Significand = f16,
         .Exponent = i1,
-        .bake_render = true,
     });
     try testing.expectFmt("0.54", "{d}", .{Tiny.init(0.54)});
     try testing.expectFmt("-1.999", "{d}", .{Tiny.max_value.neg()});
@@ -111,7 +110,6 @@ test "formatDecimal" {
     const Big = BigFloat(.{
         .Significand = f128,
         .Exponent = i1000,
-        .bake_render = true,
     });
     try testing.expectFmt("1.2", "{d}", .{Big.init(1.2)});
     try testing.expectFmt(
@@ -191,7 +189,6 @@ test "formatScientific" {
     const Tiny = BigFloat(.{
         .Significand = f16,
         .Exponent = i1,
-        .bake_render = true,
     });
     try testing.expectFmt("5.4e-1", "{e}", .{Tiny.init(0.54)});
     try testing.expectFmt("-1.999e0", "{e}", .{Tiny.max_value.neg()});
@@ -201,7 +198,6 @@ test "formatScientific" {
     const Big = BigFloat(.{
         .Significand = f128,
         .Exponent = i1000,
-        .bake_render = true,
     });
     try testing.expectFmt("1.2e0", "{e}", .{Big.init(1.2)});
     try testing.expectFmt(
@@ -284,7 +280,6 @@ test "formatBinary" {
     const Tiny = BigFloat(.{
         .Significand = f16,
         .Exponent = i1,
-        .bake_render = true,
     });
     try testing.expectFmt("0b1.000101001p-1", "{b}", .{Tiny.init(0.54)});
     try testing.expectFmt("-0b1.1111111111p0", "{b}", .{Tiny.max_value.neg()});
@@ -293,7 +288,6 @@ test "formatBinary" {
     const Big = BigFloat(.{
         .Significand = f128,
         .Exponent = i1000,
-        .bake_render = true,
     });
     try testing.expectFmt(
         "0b1.0011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011p0",
@@ -379,7 +373,6 @@ test "formatOctal" {
     const Tiny = BigFloat(.{
         .Significand = f16,
         .Exponent = i1,
-        .bake_render = true,
     });
     try testing.expectFmt("0o1.051p-1", "{o}", .{Tiny.init(0.54)});
     try testing.expectFmt("-0o1.7774p0", "{o}", .{Tiny.max_value.neg()});
@@ -388,7 +381,6 @@ test "formatOctal" {
     const Big = BigFloat(.{
         .Significand = f128,
         .Exponent = i1000,
-        .bake_render = true,
     });
     try testing.expectFmt(
         "0o1.14631463146314631463146314631463146314p0",
@@ -479,7 +471,6 @@ test "formatHex" {
     const Tiny = BigFloat(.{
         .Significand = f16,
         .Exponent = i1,
-        .bake_render = true,
     });
     try testing.expectFmt("0x1.148p-1", "{x}", .{Tiny.init(0.54)});
     try testing.expectFmt("-0x1.FFCp0", "{X}", .{Tiny.max_value.neg()});
@@ -489,7 +480,6 @@ test "formatHex" {
     const Big = BigFloat(.{
         .Significand = f128,
         .Exponent = i1000,
-        .bake_render = true,
     });
     try testing.expectFmt("0x1.3333333333333333333333333333p0", "{x}", .{Big.init(1.2)});
     try testing.expectFmt(

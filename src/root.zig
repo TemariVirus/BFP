@@ -23,12 +23,6 @@ pub const Options = struct {
     Significand: type,
     /// The signed integer type used for the exponent.
     Exponent: type,
-    /// Whether to bake constants used for rendering decimal representations more quickly.
-    ///
-    /// This should only be disabled to increase compilation speed.
-    /// Binary sizes are smaller when this is enabled as the baked constants
-    /// take up less space than the code for generating them at runtime.
-    bake_render: bool = @import("builtin").optimize != .debug,
 };
 
 /// Represents a floating-point number as `significand * 2^exponent`.
@@ -48,7 +42,7 @@ pub fn BigFloat(comptime float_options: Options) type {
         else => @compileError("exponent must be a signed int"),
     }
 
-    const Render = schubfach.Render(S, E, float_options.bake_render);
+    const Render = schubfach.Render(S, E);
 
     return packed struct {
         comptime {

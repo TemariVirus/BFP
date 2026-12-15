@@ -9,11 +9,10 @@ const int_math = @import("int_math.zig");
 
 /// S: The floating point type.
 /// _E: The exponent type.
-/// bake_logs: Whether to bake in expensive logarithmic constants.
 /// This should only be disabled to increase compilation speed.
 /// Binary sizes are smaller when this is enabled as the constants take up
 /// less space than the code for generating them at runtime, surprisingly.
-pub fn Render(S: type, _E: type, comptime bake_logs: bool) type {
+pub fn Render(S: type, _E: type) type {
     const C = @Int(.unsigned, @max(18, @typeInfo(S).float.bits));
     const Cx2 = @Int(.unsigned, 2 * @typeInfo(C).int.bits);
     const E = math.IntFittingRange(
@@ -110,20 +109,11 @@ pub fn Render(S: type, _E: type, comptime bake_logs: bool) type {
             break :blk log_bits + negLog10_075GuardBits(log_bits) + 2;
         };
 
-        fn log2_3_baked(comptime bake: bool) @Int(.unsigned, log2_3_bits) {
-            if (bake) {
-                @setEvalBranchQuota(5 * log2_3_bits);
-                const baked = comptime log2_3_baked(false);
-                return baked;
-            }
-            return int_math.log2(log2_3_bits, 3);
-        }
-
         fn log2_3(comptime bits: u16) @Int(.unsigned, bits) {
-            const v = log2_3_baked(bake_logs);
-            const v_bits = @typeInfo(@TypeOf(v)).int.bits;
-            comptime assert(bits <= v_bits);
-            return @truncate(v >> (v_bits - bits));
+            @setEvalBranchQuota(5 * log2_3_bits);
+            const baked = comptime int_math.log2(log2_3_bits, 3);
+            comptime assert(bits <= log2_3_bits);
+            return @truncate(baked >> (log2_3_bits - bits));
         }
 
         const log2_10_bits: comptime_int = blk: {
@@ -139,36 +129,19 @@ pub fn Render(S: type, _E: type, comptime bake_logs: bool) type {
             break :blk @max(a, b);
         };
 
-        fn log2_10_baked(comptime bake: bool) @Int(.unsigned, log2_10_bits) {
-            if (bake) {
-                @setEvalBranchQuota(5 * log2_10_bits);
-                const baked = comptime log2_10_baked(false);
-                return baked;
-            }
-            return int_math.log2(log2_10_bits, 10);
-        }
-
         fn log2_10(comptime bits: u16) @Int(.unsigned, bits) {
-            const v = log2_10_baked(bake_logs);
-            const v_bits = @typeInfo(@TypeOf(v)).int.bits;
-            comptime assert(bits <= v_bits);
-            return @truncate(v >> (v_bits - bits));
+            @setEvalBranchQuota(5 * log2_10_bits);
+            const baked = comptime int_math.log2(log2_10_bits, 10);
+            comptime assert(bits <= log2_10_bits);
+            return @truncate(baked >> (log2_10_bits - bits));
         }
 
-        fn log10_2_baked(comptime bake: bool) @Int(.unsigned, log2_10_bits) {
-            if (bake) {
-                @setEvalBranchQuota(5 * log2_10_bits);
-                const baked = comptime log10_2_baked(false);
-                return baked;
-            }
-            return int_math.inverse(log2_10(log2_10_bits));
-        }
-
+        const log10_2_bits = log2_10_bits;
         fn log10_2(comptime bits: u16) @Int(.unsigned, bits) {
-            const v = log10_2_baked(bake_logs);
-            const v_bits = @typeInfo(@TypeOf(v)).int.bits;
-            comptime assert(bits <= v_bits);
-            return @truncate(v >> (v_bits - bits));
+            @setEvalBranchQuota(150 * log10_2_bits);
+            const baked = comptime int_math.log10_2(log10_2_bits);
+            comptime assert(bits <= log10_2_bits);
+            return @truncate(baked >> (log10_2_bits - bits));
         }
 
         fn negLog10_075GuardBits(comptime bits: u16) comptime_int {
@@ -176,26 +149,24 @@ pub fn Render(S: type, _E: type, comptime bake_logs: bool) type {
         }
 
         /// Returns `-floor(log10(0.75) * 2^bits)`.
-        fn negLog10_075(comptime bits: u16, comptime bake: bool) @Int(.unsigned, bits) {
-            if (bake) {
+        fn negLog10_075(comptime bits: u16) @Int(.unsigned, bits) {
+            const baked: @Int(.unsigned, bits) = comptime bake: {
                 @setEvalBranchQuota(10 * @as(comptime_int, bits));
-                const baked = comptime negLog10_075(bits, false);
-                return baked;
-            }
+                assert(bits >= 3);
+                const guard: comptime_int = negLog10_075GuardBits(bits);
+                const p = 2 * (@as(comptime_int, bits) + guard);
+                const WideT = int_math.TryInt(.unsigned, p) orelse @compileError("Too many bits");
 
-            comptime assert(bits >= 3);
-            const guard: comptime_int = negLog10_075GuardBits(bits);
-            const p = 2 * (@as(comptime_int, bits) + guard);
-            const WideT = int_math.TryInt(.unsigned, p) orelse @compileError("Too many bits");
-
-            // log10(0.75)  = log2(3/4) / log2(10)
-            //              = (log2(3) - 2) / log2(10)
-            // -log10(0.75) = (2 - log2(3)) / log2(10)
-            // Add 2 to remove leading zeros
-            const numerator: WideT = 0 -% log2_3(bits + guard + 2);
-            const denominator: WideT = log10_2(bits + guard) -% 1;
-            const result = (numerator * denominator) >> (p - bits + 2);
-            return @truncate(result + 1);
+                // log10(0.75)  = log2(3/4) / log2(10)
+                //              = (log2(3) - 2) / log2(10)
+                // -log10(0.75) = (2 - log2(3)) / log2(10)
+                // Add 2 to remove leading zeros
+                const numerator: WideT = 0 -% log2_3(bits + guard + 2);
+                const denominator: WideT = log10_2(bits + guard);
+                const result = (numerator * denominator) >> (p - bits + 2);
+                break :bake @truncate(result + 1);
+            };
+            return baked;
         }
 
         /// Returns `k = floor(log_10(2^q))` or `floor(log_10(0.75 * 2^q))`.
@@ -207,7 +178,7 @@ pub fn Render(S: type, _E: type, comptime bake_logs: bool) type {
             const log_bits = p - bits;
 
             const @"log10(2)": P = log10_2(log_bits - 1);
-            const @"-log10(0.75)": P = negLog10_075(log_bits, bake_logs);
+            const @"-log10(0.75)": P = negLog10_075(log_bits);
             return @truncate(
                 (@"log10(2)" * q - if (lower_boundary_is_closer) @"-log10(0.75)" else 0) >>
                     log_bits,
