@@ -1,5 +1,5 @@
 const std = @import("std");
-const assert = std.debug.assert;
+const assert = std.lang.assert;
 const math = std.math;
 
 pub fn TryInt(comptime signedness: std.lang.Signedness, bits: comptime_int) ?type {

@@ -1,6 +1,6 @@
 .{
     .name = .BFP,
-    .version = "0.3.0",
+    .version = "0.3.1-dev",
     // When forking a Zig project, this id should be regenerated (delete the
     // field and run `zig build`) if the upstream project is still maintained.
     // Otherwise, the fork is *hostile*, attempting to take control over the
@@ -9,7 +9,7 @@
     // modify the field.
     .fingerprint = 0x411739cb6ae8f3f0, // Changing this has security and trust implications.
     .dependencies = .{},
-    .minimum_zig_version = "0.17.1",
+    .minimum_zig_version = "0.18.0-dev.1813+f034c7617",
     .paths = .{
         "build.zig",
         "build.zig.zon",

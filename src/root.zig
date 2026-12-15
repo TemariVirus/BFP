@@ -1,6 +1,6 @@
 const std = @import("std");
 const math = std.math;
-const assert = std.debug.assert;
+const assert = std.lang.assert;
 const testing = std.testing;
 const Reader = std.Io.Reader;
 const Writer = std.Io.Writer;
@@ -40,7 +40,7 @@ pub fn BigFloat(
 
     const Render = schubfach.Render(S, E);
 
-    return packed struct {
+    return bitpack struct {
         comptime {
             @setFloatMode(.strict);
         }

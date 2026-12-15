@@ -1,6 +1,6 @@
 const std = @import("std");
 const math = std.math;
-const assert = std.debug.assert;
+const assert = std.lang.assert;
 const Writer = std.Io.Writer;
 
 /// Calculates the left and right padding needed to format a number with string length `len`.
@@ -192,7 +192,7 @@ fn formatScientific(
         break :blk digit_writer.buffered();
     };
 
-    const p = precision orelse digits_str.len - 1;
+    const p = precision orelse (digits_str.len - 1);
     const actual_exponent = decimal.exponent + @as(i32, @intCast(digits_str.len)) - 1;
     if (p == 0) return writer.print("{s}e{d}", .{ digits_str, actual_exponent });
     try writer.print("{s}.{s}", .{ digits_str[0..1], digits_str[1..@min(p + 1, digits_str.len)] });
@@ -269,7 +269,7 @@ fn formatPowerOf2Base(
             // Restore the alignment.
             mantissa <<= @as(std.math.Log2Int(C), @intCast((mantissa_digits - p) * bits_per_digit));
 
-            const overflow = mantissa & (1 << 1 + mantissa_digits * bits_per_digit) != 0;
+            const overflow = mantissa & (1 << (1 + mantissa_digits * bits_per_digit)) != 0;
             // Prefer a normalized result in case of overflow.
             if (overflow) {
                 mantissa >>= 1;

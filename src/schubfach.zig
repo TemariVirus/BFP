@@ -2,7 +2,7 @@
 //! https://drive.google.com/file/d/1IEeATSVnEE6TkrHlCYNY2GjaraBjOT4f/view
 
 const std = @import("std");
-const assert = std.debug.assert;
+const assert = std.lang.assert;
 const math = std.math;
 
 const int_math = @import("int_math.zig");
@@ -230,7 +230,7 @@ pub fn Render(S: type, _E: type) type {
                 br & mant_mask
             else
                 // Add hidden bit for normal numbers
-                br & mant_mask | (@as(C, 1) << fract_bits);
+                (br & mant_mask) | (@as(C, 1) << fract_bits);
             // Account for significand being multiplied by 2^fract_bits
             const exponent = @as(E, e) - fract_bits;
 

@@ -1,7 +1,7 @@
 const std = @import("std");
 const fmt = std.fmt;
 const math = std.math;
-const assert = std.debug.assert;
+const assert = std.lang.assert;
 const Reader = std.Io.Reader;
 
 const int_math = @import("int_math.zig");
@@ -158,7 +158,7 @@ fn parseExponentDigits(T: type, reader: *Reader, comptime negative: bool) (fmt.P
     while (try scanDigit(reader, 10)) |d| {
         // Consume remaining digits on overflow
         errdefer while (true) {
-            _ = scanDigit(reader, 10) catch break orelse break;
+            _ = (scanDigit(reader, 10) catch break) orelse break;
         };
 
         exponent = math.mul(T, exponent, 10) catch return overflow_error;

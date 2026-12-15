@@ -29,7 +29,7 @@ pub fn build(b: *std.Build) !void {
 
 fn getTestSeed(b: *std.Build) ![32]u8 {
     var seed: [32]u8 = @splat(0);
-    const is_root = b.pkg_hash.len == 0;
+    const is_root = b.package.pkg_hash.len == 0;
     if (!is_root) return seed;
 
     const seed_hex = b.option(
@@ -123,7 +123,7 @@ fn testCrossStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
                 .root_source_file = b.path("scripts/test_lists.zig"),
                 .target = target,
                 .optimize = if (is_compile_slow) .ReleaseSafe else optimize,
-                .imports = &.{.{ .name = "BFP", .module = b.modules.get("BFP").? }},
+                .imports = &.{.{ .name = "BFP", .module = b.package.modules.get("BFP").? }},
             }),
         });
         const run_lists_tests = b.addRunArtifact(lists_tests);
@@ -138,7 +138,7 @@ fn benchStep(b: *std.Build, target: std.Build.ResolvedTarget) void {
             .root_source_file = b.path("scripts/bench.zig"),
             .target = target,
             .optimize = .ReleaseFast,
-            .imports = &.{.{ .name = "BFP", .module = b.modules.get("BFP").? }},
+            .imports = &.{.{ .name = "BFP", .module = b.package.modules.get("BFP").? }},
         }),
     });
 
@@ -160,12 +160,33 @@ fn generateListsStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
             .root_source_file = b.path("scripts/generate_lists.zig"),
             .target = b.resolveTargetQuery(.{}),
             .optimize = optimize,
-            .imports = &.{.{ .name = "BFP", .module = b.modules.get("BFP").? }},
+            .imports = &.{.{ .name = "BFP", .module = b.package.modules.get("BFP").? }},
         }),
     });
     const run_gen_lists = b.addRunArtifact(gen_lists_exe);
-    run_gen_lists.addDirectoryArg(b.path("scripts/test-lists"));
+    const lists_dir = run_gen_lists.addOutputDirectoryArg2("lists", .{});
+
+    const update_lists = b.addUpdateSourceFiles();
+    inline for (.{
+        "inv",
+        "exp2",
+        "log2",
+        "add",
+        "sub",
+        "mul",
+        "div",
+        "pow",
+    }) |op| {
+        inline for (.{
+            "f32",
+            "f64",
+            "f128",
+        }) |float_name| {
+            const filename = std.fmt.comptimePrint("{s}-{s}.zig", .{ op, float_name });
+            update_lists.addCopyFileToSource(lists_dir.path(b, filename), "scripts/test-lists/" ++ filename);
+        }
+    }
 
     const gen_lists_step = b.step("gen-lists", "Generate float lists for testing");
-    gen_lists_step.dependOn(&run_gen_lists.step);
+    gen_lists_step.dependOn(&update_lists.step);
 }

@@ -132,7 +132,7 @@ const exp2q = @import("exp2_f128.zig").exp2;
 
 pub fn exp2(x: anytype, comptime allow_all: bool) @TypeOf(x) {
     if (!allow_all) {
-        std.debug.assert(0 <= x and x < 1);
+        std.lang.assert(0 <= x and x < 1);
     }
     return switch (@TypeOf(x)) {
         f16 => @floatCast(exp2f(x, allow_all)),

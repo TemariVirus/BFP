@@ -424,7 +424,7 @@ const Bench = struct {
         const n = std.posix.read(fd, std.mem.asBytes(&result)) catch |err| {
             std.debug.panic("unable to read perf fd: {t}\n", .{err});
         };
-        std.debug.assert(n == @sizeOf(usize));
+        std.lang.assert(n == @sizeOf(usize));
         return result;
     }
 };
@@ -642,7 +642,7 @@ inline fn batchRun(
     comptime batch_size: usize,
     data: anytype,
 ) void {
-    comptime std.debug.assert(batch_size % args_per_run == 0);
+    comptime std.lang.assert(batch_size % args_per_run == 0);
     var args = data;
 
     while (args.len >= batch_size) {
