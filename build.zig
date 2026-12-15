@@ -164,7 +164,7 @@ fn generateListsStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
         }),
     });
 
-    const EXPECTED_HASH = "VWqhJgzGsw2wOeWPorADiTnT8RIfak4Ob9GdriuuaY8=";
+    const EXPECTED_HASH = "YSqKfsel+dSoU1KoHOE3cMOjXTdZA63+YJcoXu9PMY8=";
     const run_gen_lists = b.addRunArtifact(gen_lists_exe);
     run_gen_lists.addArg(EXPECTED_HASH);
     const lists_dir = run_gen_lists.addOutputDirectoryArg2("lists", .{});
