@@ -6,10 +6,10 @@ const BigFloat = @import("../root.zig").BigFloat;
 
 test "sign" {
     inline for (.{
-        BigFloat(.{ .Significand = f32, .Exponent = i8 }),
-        BigFloat(.{ .Significand = f32, .Exponent = i32 }),
-        BigFloat(.{ .Significand = f64, .Exponent = i16 }),
-        BigFloat(.{ .Significand = f128, .Exponent = i32 }),
+        BigFloat(f32, i8),
+        BigFloat(f32, i32),
+        BigFloat(f64, i16),
+        BigFloat(f128, i32),
     }) |F| {
         try testing.expectEqual(1, F.init(123).sign());
         try testing.expectEqual(0, F.init(0).sign());

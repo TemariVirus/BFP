@@ -98,19 +98,13 @@ test "formatDecimal" {
         try testing.expectEqualStrings("256.0", writer.buffered());
     }
 
-    const Tiny = BigFloat(.{
-        .Significand = f16,
-        .Exponent = i1,
-    });
+    const Tiny = BigFloat(f16, i1);
     try testing.expectFmt("0.54", "{d}", .{Tiny.init(0.54)});
     try testing.expectFmt("-1.999", "{d}", .{Tiny.max_value.neg()});
     try testing.expectFmt("1.999", "{d}", .{Tiny.max_value});
     try testing.expectFmt("-0.5", "{d}", .{Tiny.min_value.neg()});
 
-    const Big = BigFloat(.{
-        .Significand = f128,
-        .Exponent = i1000,
-    });
+    const Big = BigFloat(f128, i1000);
     try testing.expectFmt("1.2", "{d}", .{Big.init(1.2)});
     try testing.expectFmt(
         "-10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
@@ -186,19 +180,13 @@ test "formatScientific" {
         try testing.expectEqualStrings("2.56e2", writer.buffered());
     }
 
-    const Tiny = BigFloat(.{
-        .Significand = f16,
-        .Exponent = i1,
-    });
+    const Tiny = BigFloat(f16, i1);
     try testing.expectFmt("5.4e-1", "{e}", .{Tiny.init(0.54)});
     try testing.expectFmt("-1.999e0", "{e}", .{Tiny.max_value.neg()});
     try testing.expectFmt("1.999e0", "{e}", .{Tiny.max_value});
     try testing.expectFmt("-5e-1", "{e}", .{Tiny.min_value.neg()});
 
-    const Big = BigFloat(.{
-        .Significand = f128,
-        .Exponent = i1000,
-    });
+    const Big = BigFloat(f128, i1000);
     try testing.expectFmt("1.2e0", "{e}", .{Big.init(1.2)});
     try testing.expectFmt(
         "-1.74873540141175310457335403747254e1612781156876002906875571082584823201862449472531419045065794674069106383716117052919457727193362579413227119899182498925712743046831971577883865387701955331933942161297844459829891638312939843401472423805414763286757270514940834671439119961744112646874840130936383580584822955244454679295610137107954",
@@ -277,18 +265,12 @@ test "formatBinary" {
         try testing.expectEqualStrings("0b1p8", writer.buffered());
     }
 
-    const Tiny = BigFloat(.{
-        .Significand = f16,
-        .Exponent = i1,
-    });
+    const Tiny = BigFloat(f16, i1);
     try testing.expectFmt("0b1.000101001p-1", "{b}", .{Tiny.init(0.54)});
     try testing.expectFmt("-0b1.1111111111p0", "{b}", .{Tiny.max_value.neg()});
     try testing.expectFmt("-0b1p-1", "{b}", .{Tiny.min_value.neg()});
 
-    const Big = BigFloat(.{
-        .Significand = f128,
-        .Exponent = i1000,
-    });
+    const Big = BigFloat(f128, i1000);
     try testing.expectFmt(
         "0b1.0011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011p0",
         "{b}",
@@ -370,18 +352,12 @@ test "formatOctal" {
         try testing.expectEqualStrings("0o1p8", writer.buffered());
     }
 
-    const Tiny = BigFloat(.{
-        .Significand = f16,
-        .Exponent = i1,
-    });
+    const Tiny = BigFloat(f16, i1);
     try testing.expectFmt("0o1.051p-1", "{o}", .{Tiny.init(0.54)});
     try testing.expectFmt("-0o1.7774p0", "{o}", .{Tiny.max_value.neg()});
     try testing.expectFmt("-0o1p-1", "{o}", .{Tiny.min_value.neg()});
 
-    const Big = BigFloat(.{
-        .Significand = f128,
-        .Exponent = i1000,
-    });
+    const Big = BigFloat(f128, i1000);
     try testing.expectFmt(
         "0o1.14631463146314631463146314631463146314p0",
         "{o}",
@@ -468,19 +444,13 @@ test "formatHex" {
         try testing.expectEqualStrings("0x1p8", writer.buffered());
     }
 
-    const Tiny = BigFloat(.{
-        .Significand = f16,
-        .Exponent = i1,
-    });
+    const Tiny = BigFloat(f16, i1);
     try testing.expectFmt("0x1.148p-1", "{x}", .{Tiny.init(0.54)});
     try testing.expectFmt("-0x1.FFCp0", "{X}", .{Tiny.max_value.neg()});
     try testing.expectFmt("0x1.ffcp0", "{x}", .{Tiny.max_value});
     try testing.expectFmt("-0x1p-1", "{x}", .{Tiny.min_value.neg()});
 
-    const Big = BigFloat(.{
-        .Significand = f128,
-        .Exponent = i1000,
-    });
+    const Big = BigFloat(f128, i1000);
     try testing.expectFmt("0x1.3333333333333333333333333333p0", "{x}", .{Big.init(1.2)});
     try testing.expectFmt(
         "-0x1.ffffffffffffffffffffffffffffp5357543035931336604742125245300009052807024058527668037218751941851755255624680612465991894078479290637973364587765734125935726428461570217992288787349287401967283887412115492710537302531185570938977091076523237491790970633699383779582771973038531457285598238843271083830214915826312193418602834034687",
@@ -501,7 +471,7 @@ test "formatHex" {
 
 // Failed cases from fuzzer
 test "format fuzz" {
-    const BF16 = BigFloat(.{ .Significand = f16, .Exponent = i128 });
+    const BF16 = BigFloat(f16, i128);
     try testing.expectFmt(
         "2.134e-31120238684812306949365838700533485735",
         "{e}",

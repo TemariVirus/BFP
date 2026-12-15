@@ -53,9 +53,9 @@ pub fn main(init: std.process.Init) !void {
     var wait_grp: Io.Group = .init;
     defer wait_grp.cancel(io);
     inline for (.{
-        BigFloat(.{ .Significand = f32, .Exponent = i32 }),
-        BigFloat(.{ .Significand = f64, .Exponent = i64 }),
-        BigFloat(.{ .Significand = f128, .Exponent = i64 }),
+        BigFloat(f32, i32),
+        BigFloat(f64, i64),
+        BigFloat(f128, i64),
     }) |BF| {
         inline for (@typeInfo(TestOp).@"enum".field_values) |op| {
             wait_grp.async(
@@ -151,10 +151,7 @@ fn generate(
 
 fn bigFloatDecl(w: *Io.Writer, comptime BF: type) Io.Writer.Error!void {
     try w.print(
-        \\pub const BF = @import("BFP").BigFloat(.{{
-        \\    .Significand = {},
-        \\    .Exponent    = {},
-        \\}});
+        \\pub const BF = @import("BFP").BigFloat({}, {});
         \\
     , .{ @FieldType(BF, "significand"), @FieldType(BF, "exponent") });
 }

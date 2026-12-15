@@ -39,7 +39,7 @@ Now you can use BFP in your code:
 
 ```zig
 const std = @import("std");
-const F = @import("BFP").BigFloat(.{ .Significand = f64, .Exponent = i64 });
+const F = @import("BFP").BigFloat(f64, i64);
 
 pub fn main() void {
     const pie: F = .init(3.14);

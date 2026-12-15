@@ -518,10 +518,10 @@ fn bench(
         f32,
         f64,
         f128,
-        BigFloat(.{ .Significand = f32, .Exponent = i32 }),
-        BigFloat(.{ .Significand = f32, .Exponent = i96 }),
-        BigFloat(.{ .Significand = f64, .Exponent = i64 }),
-        BigFloat(.{ .Significand = f64, .Exponent = i128 }),
+        BigFloat(f32, i32),
+        BigFloat(f32, i96),
+        BigFloat(f64, i64),
+        BigFloat(f64, i128),
     };
     var iter_counts: [types.len]u64 = undefined;
     var results: [types.len]Bench.Result = undefined;

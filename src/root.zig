@@ -18,13 +18,6 @@ const parsing = @import("parse.zig");
 const schubfach = @import("schubfach.zig");
 const test_utils = @import("test_utils.zig");
 
-pub const Options = struct {
-    /// The floating-point type used for the significand.
-    Significand: type,
-    /// The signed integer type used for the exponent.
-    Exponent: type,
-};
-
 /// Represents a floating-point number as `significand * 2^exponent`.
 /// `abs(significand)` is in the interval `[1, 2)`.
 ///
@@ -32,9 +25,12 @@ pub const Options = struct {
 ///  - `+-0   => significand = +-0,   exponent = 0`
 ///  - `+-inf => significand = +-inf, exponent = 0`
 ///  - `nan   => significand = nan,   exponent = 0`
-pub fn BigFloat(comptime float_options: Options) type {
-    const S = float_options.Significand;
-    const E = float_options.Exponent;
+pub fn BigFloat(
+    /// The floating-point type used for the significand.
+    S: type,
+    /// The signed integer type used for the exponent.
+    E: type,
+) type {
     @setEvalBranchQuota(10000);
     if (@typeInfo(S) != .float) @compileError("significand must be a float");
     switch (@typeInfo(E)) {

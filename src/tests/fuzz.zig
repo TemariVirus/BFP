@@ -332,10 +332,7 @@ fn ParseContext(BF: type) type {
 test "fuzz parse" {
     inline for (&.{ f32, f64, f80, f128 }) |s| {
         inline for (&.{ i23, i128 }) |e| {
-            const F = BigFloat(.{
-                .Significand = s,
-                .Exponent = e,
-            });
+            const F = BigFloat(s, e);
             const Ctx = ParseContext(F);
             try fuzz(Ctx{}, Ctx.testOne, FUZZ_ITERS / 4);
         }

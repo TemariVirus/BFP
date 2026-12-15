@@ -84,10 +84,7 @@ test "log2" {
     }
 
     // 65504 is the max finite value for f16
-    const Small = BigFloat(.{
-        .Significand = f16,
-        .Exponent = i32,
-    });
+    const Small = BigFloat(f16, i32);
     const f16_error_tolerance = 9.765625e-4; // 2^-10
     try utils.expectApproxEqRel(
         Small.init(0.2992080183872788182197666346168540),
@@ -124,10 +121,7 @@ test "log2" {
         else => return error.SkipZigTest,
     }
     // f64 goes up to around 2^1024 before hitting inf
-    const Big = BigFloat(.{
-        .Significand = f64,
-        .Exponent = i1030,
-    });
+    const Big = BigFloat(f64, i1030);
     try utils.expectApproxEqRel(
         Big.init(0.2986583155645151788790713924919448),
         Big.init(1.23).log2(),

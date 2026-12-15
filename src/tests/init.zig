@@ -66,10 +66,7 @@ test "init" {
         ));
     }
 
-    const Small = BigFloat(.{
-        .Significand = f16,
-        .Exponent = i5,
-    });
+    const Small = BigFloat(f16, i5);
     try testing.expectEqual(Small{
         .significand = 1,
         .exponent = 0,
@@ -91,7 +88,7 @@ test "init" {
 }
 
 test "init overflow" {
-    const F = BigFloat(.{ .Significand = f64, .Exponent = i11 });
+    const F = BigFloat(f64, i11);
     try testing.expectEqual(F.inf, F.init(1.8e308));
 }
 
@@ -162,10 +159,7 @@ test "initExact" {
         ));
     }
 
-    const Small = BigFloat(.{
-        .Significand = f16,
-        .Exponent = i5,
-    });
+    const Small = BigFloat(f16, i5);
     try testing.expectEqual(null, Small.initExact(9.99999e-1));
     try testing.expectEqual(null, Small.initExact(1023.25));
     try testing.expectEqual(Small{

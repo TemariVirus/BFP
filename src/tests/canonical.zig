@@ -70,7 +70,7 @@ test "canonical" {
 
 // Failed cases from fuzzer
 test "canonical fuzz" {
-    const BF = BigFloat(.{ .Significand = f80, .Exponent = i23 });
+    const BF = BigFloat(f80, i23);
     try testing.expectEqual(BF{
         .significand = -1.37979654136095563287,
         .exponent = 1253368,

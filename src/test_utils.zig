@@ -19,10 +19,7 @@ pub fn bigFloatTypes(
     var types: [ss.len * es.len]type = undefined;
     for (ss, 0..) |s, i| {
         for (es, 0..) |e, j| {
-            types[i * es.len + j] = BigFloat(.{
-                .Significand = s,
-                .Exponent = e,
-            });
+            types[i * es.len + j] = BigFloat(s, e);
         }
     }
     return types;
@@ -32,10 +29,10 @@ pub fn bigFloatTypes(
 /// The smallest positive value of the returned type is 1/4 the smallest
 /// positive normal value of `F`.
 pub fn EmulatedFloat(F: type) type {
-    return BigFloat(.{
-        .Significand = F,
-        .Exponent = @Int(.signed, std.math.floatExponentBits(F)),
-    });
+    return BigFloat(
+        F,
+        @Int(.signed, std.math.floatExponentBits(F)),
+    );
 }
 
 /// Tests if 2 `BigFloat`s are approximately equal within a relative tolerance.

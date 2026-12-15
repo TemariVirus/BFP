@@ -1,7 +1,4 @@
-pub const BF = @import("BFP").BigFloat(.{
-    .Significand = f128,
-    .Exponent    = i64,
-});
+pub const BF = @import("BFP").BigFloat(f128, i64);
 
 pub const values: []const [2]BF = blk: {
     @setEvalBranchQuota(500000);
