@@ -158,13 +158,17 @@ fn generateListsStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
         .name = "generate_lists",
         .root_module = b.createModule(.{
             .root_source_file = b.path("scripts/generate_lists.zig"),
-            .target = b.resolveTargetQuery(.{}),
+            .target = b.graph.host,
             .optimize = optimize,
             .imports = &.{.{ .name = "BFP", .module = b.package.modules.get("BFP").? }},
         }),
     });
+
+    const EXPECTED_HASH = "VWqhJgzGsw2wOeWPorADiTnT8RIfak4Ob9GdriuuaY8=";
     const run_gen_lists = b.addRunArtifact(gen_lists_exe);
+    run_gen_lists.addArg(EXPECTED_HASH);
     const lists_dir = run_gen_lists.addOutputDirectoryArg2("lists", .{});
+    run_gen_lists.addCheck(.{ .expect_term = .success });
 
     const update_lists = b.addUpdateSourceFiles();
     inline for (.{

@@ -2,6 +2,8 @@ const std = @import("std");
 const Io = std.Io;
 const Allocator = std.mem.Allocator;
 
+const Hasher = std.crypto.hash.Blake3;
+const Hash = [Hasher.digest_length]u8;
 const BigFloat = @import("BFP").BigFloat;
 
 const TestOp = enum {
@@ -41,15 +43,18 @@ pub fn main(init: std.process.Init) !void {
     const io = init.io;
 
     const args = try init.minimal.args.toSlice(arena);
-    if (args.len < 2) {
-        return error.MissingPath;
+    if (args.len < 3) {
+        return error.MissingArgs;
     }
-    const working_path = args[1];
+    const expected_hash = args[1];
+    const working_path = args[2];
 
     try Io.Dir.deleteTree(.cwd(), io, working_path);
     const dir = try Io.Dir.createDirPathOpen(.cwd(), io, working_path, .{});
     defer dir.close(io);
 
+    var hashes: [3 * @typeInfo(TestOp).@"enum".field_values.len]Hash = undefined;
+    var hashes_idx: usize = 0;
     var wait_grp: Io.Group = .init;
     defer wait_grp.cancel(io);
     inline for (.{
@@ -61,17 +66,27 @@ pub fn main(init: std.process.Init) !void {
             wait_grp.async(
                 io,
                 generateTask(BF, @fromBackingInt(op)),
-                .{ io, init.gpa, dir },
+                .{ io, init.gpa, dir, &hashes[hashes_idx] },
             );
+            hashes_idx += 1;
         }
     }
+    std.lang.assert(hashes_idx == hashes.len);
     try wait_grp.await(io);
+
+    var hash_bytes: Hash = undefined;
+    Hasher.hash(@ptrCast(&hashes), &hash_bytes, .{});
+    var hash_buf: [44]u8 = undefined;
+    const actual_hash = try std.mem.print(&hash_buf, "{b64}", .{hash_bytes});
+    if (!std.mem.eql(u8, expected_hash, actual_hash)) {
+        std.debug.panic("expected lists hash {s}, found {s}\n", .{ expected_hash, actual_hash });
+    }
 }
 
-fn generateTask(comptime BF: type, comptime op: TestOp) fn (Io, Allocator, Io.Dir) void {
+fn generateTask(comptime BF: type, comptime op: TestOp) fn (Io, Allocator, Io.Dir, *Hash) void {
     return (struct {
-        fn closure(io: Io, allocator: Allocator, dir: Io.Dir) void {
-            generate(BF, op, io, allocator, dir) catch |err| {
+        fn closure(io: Io, allocator: Allocator, dir: Io.Dir, hash: *Hash) void {
+            generate(BF, op, io, allocator, dir, hash) catch |err| {
                 if (err == Io.Cancelable.Canceled) return;
 
                 std.debug.panic("generate() failed with error: {t}\n", .{err});
@@ -86,6 +101,7 @@ fn generate(
     io: Io,
     allocator: Allocator,
     dir: Io.Dir,
+    hash: *Hash,
 ) !void {
     var name_buf: [64]u8 = undefined;
     const name = std.fmt.bufPrint(&name_buf, "{s}-{}.zig", .{ @tagName(op), @FieldType(BF, "significand") }) catch unreachable;
@@ -94,8 +110,9 @@ fn generate(
 
     const file_buf = try allocator.alloc(u8, 64 * 1024);
     defer allocator.free(file_buf);
-    var file_writer = file.writer(io, file_buf);
-    const writer = &file_writer.interface;
+    var file_writer = file.writer(io, &.{});
+    var hashed_writer = file_writer.interface.hashed(Hasher.init(.{}), file_buf);
+    const writer = &hashed_writer.writer;
 
     var chacha: std.Random.ChaCha = .init("おかころは不滅！😾🐶".*);
     const rng = chacha.random();
@@ -146,7 +163,9 @@ fn generate(
         \\
     , .{});
 
+    try writer.flush();
     try file_writer.end();
+    hashed_writer.hasher.final(hash);
 }
 
 fn bigFloatDecl(w: *Io.Writer, comptime BF: type) Io.Writer.Error!void {
