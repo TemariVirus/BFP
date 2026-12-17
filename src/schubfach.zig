@@ -13,7 +13,7 @@ const int_math = @import("int_math.zig");
 /// Binary sizes are smaller when this is enabled as the constants take up
 /// less space than the code for generating them at runtime, surprisingly.
 pub fn Render(S: type, _E: type) type {
-    const C = @Int(.unsigned, @max(18, @typeInfo(S).float.bits));
+    const C = @Int(.unsigned, @max(32, @typeInfo(S).float.bits));
     const Cx2 = @Int(.unsigned, 2 * @typeInfo(C).int.bits);
     const E = math.IntFittingRange(
         math.minInt(_E) - math.floatFractionalBits(S),
@@ -155,7 +155,7 @@ pub fn Render(S: type, _E: type) type {
                 assert(bits >= 3);
                 const guard: comptime_int = negLog10_075GuardBits(bits);
                 const p = 2 * (@as(comptime_int, bits) + guard);
-                const WideT = int_math.TryInt(.unsigned, p) orelse @compileError("Too many bits");
+                const WideT = @Int(.unsigned, p);
 
                 // log10(0.75)  = log2(3/4) / log2(10)
                 //              = (log2(3) - 2) / log2(10)
@@ -174,7 +174,7 @@ pub fn Render(S: type, _E: type) type {
             const bits: comptime_int = @typeInfo(E).int.bits;
             comptime assert(@typeInfo(E).int.signedness == .signed);
             const p: comptime_int = 3 * bits + log_guard_bits;
-            const P = int_math.TryInt(.signed, p) orelse @compileError("Too many bits");
+            const P = @Int(.signed, p);
             const log_bits = p - bits;
 
             const @"log10(2)": P = log10_2(log_bits - 1);
@@ -190,7 +190,7 @@ pub fn Render(S: type, _E: type) type {
             const bits: comptime_int = @typeInfo(E).int.bits;
             comptime assert(@typeInfo(E).int.signedness == .signed);
             const p = 3 * bits + log_guard_bits;
-            const P = int_math.TryInt(.signed, p) orelse @compileError("Too many bits");
+            const P = @Int(.signed, p);
 
             const @"log2(10)": P = log2_10(p - bits);
             // Sub 2 to remove leading zeros

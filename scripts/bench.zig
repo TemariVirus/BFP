@@ -191,46 +191,46 @@ const BigFloat = @import("BFP").BigFloat;
 // ==================
 //  FormatScientific
 // ==================
-// f32                  37.448MFLOP/s |  1.000x
-// f64                  31.916MFLOP/s |  1.173x
-// f128                 10.695MFLOP/s |  3.501x
-// BigFloat(f32, i32)    3.787MFLOP/s |  9.888x
-// BigFloat(f32, i96)    3.615MFLOP/s | 10.359x
-// BigFloat(f64, i64)    0.740MFLOP/s | 50.592x
-// BigFloat(f64, i128)   0.692MFLOP/s | 54.146x
+// f32                  37.547MFLOP/s |  1.000x
+// f64                  32.072MFLOP/s |  1.171x
+// f128                 10.737MFLOP/s |  3.497x
+// BigFloat(f32, i32)    9.748MFLOP/s |  3.852x
+// BigFloat(f32, i96)    8.512MFLOP/s |  4.411x
+// BigFloat(f64, i64)    2.550MFLOP/s | 14.723x
+// BigFloat(f64, i128)   2.402MFLOP/s | 15.630x
 
 // f64
-//   Thread time:  31.8ns
-//   Cycles:       144.1 | 31.3ns
+//   Thread time:  32.0ns
+//   Cycles:       143.4 | 31.2ns
 //   Instructions: 388.1
 //   Branches:     34.73 | 3.16% miss
 // BigFloat(f64, i64)
-//   Thread time:  1.393us
-//   Cycles:       6214.5 | 1.35us
-//   Instructions: 13196.6
-//   Branches:     429.36 | 14.76% miss
+//   Thread time:  398ns
+//   Cycles:       1803.8 | 392ns
+//   Instructions: 4313.9
+//   Branches:     172.19 | 2.62% miss
 
 // =================
 //  ParseScientific
 // =================
-// f32                  29.818MFLOP/s |  1.000x
-// f64                  26.702MFLOP/s |  1.117x
-// f128                 12.449MFLOP/s |  2.395x
-// BigFloat(f32, i32)    3.814MFLOP/s |  7.818x
-// BigFloat(f32, i96)    3.605MFLOP/s |  8.271x
-// BigFloat(f64, i64)    0.779MFLOP/s | 38.277x
-// BigFloat(f64, i128)   0.761MFLOP/s | 39.162x
+// f32                  29.863MFLOP/s |  1.000x
+// f64                  26.585MFLOP/s |  1.123x
+// f128                 12.425MFLOP/s |  2.404x
+// BigFloat(f32, i32)    8.331MFLOP/s |  3.585x
+// BigFloat(f32, i96)    8.060MFLOP/s |  3.705x
+// BigFloat(f64, i64)    2.283MFLOP/s | 13.082x
+// BigFloat(f64, i128)   2.230MFLOP/s | 13.393x
 
 // f64
 //   Thread time:  38.1ns
-//   Cycles:       172.3 | 37.4ns
+//   Cycles:       173.0 | 37.6ns
 //   Instructions: 365.6
-//   Branches:     72.36 | 2.90% miss
+//   Branches:     72.36 | 2.89% miss
 // BigFloat(f64, i64)
-//   Thread time:  1.299us
-//   Cycles:       5905.0 | 1.283us
-//   Instructions: 13496.1
-//   Branches:     612.70 | 10.33% miss
+//   Thread time:  443ns
+//   Cycles:       2015.1 | 438ns
+//   Instructions: 4806.0
+//   Branches:     354.75 | 1.69% miss
 
 pub fn main(init: std.process.Init) !void {
     try setCoreAffinity();

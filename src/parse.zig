@@ -366,10 +366,10 @@ pub fn parseBase10(
 
     var e2 = blk: {
         const guard_bits = 26;
-        const Ex3 = int_math.TryInt(
+        const Ex3 = @Int(
             .signed,
             @max(32, 2 * @typeInfo(E).int.bits + guard_bits + 1),
-        ) orelse @compileError("Too many bits");
+        );
         @setEvalBranchQuota(5 * @typeInfo(Ex3).int.bits);
         const @"log2(10)" = comptime int_math.log2(@typeInfo(E).int.bits + guard_bits + 2, 10);
         const exp = (@as(Ex3, @intCast(e10)) * @"log2(10)") >> (@typeInfo(E).int.bits + guard_bits);
