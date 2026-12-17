@@ -66,6 +66,22 @@ test "canonical" {
             F.canonical(.{ .significand = math.nan(S), .exponent = 0 }).significand,
         ));
     }
+
+    const BF80 = BigFloat(f80, i16);
+    try testing.expectEqual(BF80{
+        .significand = 0,
+        .exponent = 0,
+    }, BF80.canonical(.{
+        .significand = @bitCast(@as(u80, 0x3fff0000000000000000)),
+        .exponent = math.maxInt(i16),
+    }));
+    try testing.expectEqual(BF80{
+        .significand = 0,
+        .exponent = 0,
+    }, BF80.canonical(.{
+        .significand = @bitCast(@as(u80, 0xbfff0000000000000000)),
+        .exponent = math.minInt(i16),
+    }));
 }
 
 // Failed cases from fuzzer
@@ -77,5 +93,14 @@ test "canonical fuzz" {
     }, BF.canonical(.{
         .significand = @bitCast(@as(u80, 0x8000b09d2c4e23bd57ae)),
         .exponent = 1269750,
+    }));
+
+    const BF2 = BigFloat(f80, i176);
+    try testing.expectEqual(BF2{
+        .significand = -1.34710843466020568568,
+        .exponent = -11168966945217306683726103662702307991860518962147738,
+    }, BF2.canonical(.{
+        .significand = @bitCast(@as(u80, 0xbaa25637064bc20169f0)),
+        .exponent = -11168966945217306683726103662702307991860518962146364,
     }));
 }

@@ -437,6 +437,11 @@ pub fn BigFloat(
             if (!self.isFinite() or self.significand == 0) {
                 return self.exponent == 0;
             } else {
+                if (S == f80) {
+                    const actual: u80 = @bitCast(self.significand);
+                    const fixed: u80 = @bitCast(fixBadF80(self.significand)[0]);
+                    if (actual != fixed) return false;
+                }
                 return 1.0 <= @abs(self.significand) and @abs(self.significand) < 2.0;
             }
         }
@@ -620,6 +625,33 @@ pub fn BigFloat(
             return @bitCast(repr + exp_diff);
         }
 
+        /// Shifts the mantissa of `x` if it is pseudo-subnormal or unnormal.
+        /// The exponent delta is returned separately rather than modified in-place.
+        fn fixBadF80(x: S) struct { S, i32 } {
+            if (S != f80) return .{ x, 0 };
+
+            const R = math.float.Repr(f80);
+            var repr: R = @bitCast(x);
+            switch (repr.exponent) {
+                .denormal => if ((repr.mantissa >> 63) & 1 == 1) {
+                    // Pseudo Subnormal
+                    repr.exponent = @fromBackingInt(1);
+                    return .{ @bitCast(repr), 0 };
+                },
+                .infinite => {
+                    // Pseudo-infinities and pseudo-NANs are not handled
+                },
+                else => if ((repr.mantissa >> 63) & 1 == 0) {
+                    // Unnormal
+                    if (repr.mantissa == 0) return .{ 0, -floatExponent(x) };
+                    const delta: u6 = @intCast(@clz(repr.mantissa));
+                    repr.mantissa <<= delta;
+                    return .{ @bitCast(repr), -@as(i32, delta) };
+                },
+            }
+            return .{ x, 0 };
+        }
+
         /// Normalizes the significand and exponent of `x` so that the significand is in the
         /// interval `[1, 2)`, or returns one of the special cases for zero, infinity, or NaN.
         ///
@@ -636,11 +668,9 @@ pub fn BigFloat(
         pub fn canonicalFinite(x: Self) Self {
             assert(x.isFinite());
 
-            if (x.significand == 0) {
-                return .{
-                    .significand = x.significand,
-                    .exponent = zero.exponent,
-                };
+            const significand, const exp_delta = fixBadF80(x.significand);
+            if (significand == 0) {
+                return zero.copysign(significand);
             }
 
             const exp_offset = floatExponent(x.significand);
@@ -648,15 +678,15 @@ pub fn BigFloat(
                 @typeInfo(E).int.bits,
                 @typeInfo(@TypeOf(exp_offset)).int.bits,
             )) + 1);
-            const new_exponent = @as(ExpInt, x.exponent) + @as(ExpInt, exp_offset);
+            const new_exponent = @as(ExpInt, x.exponent) + @as(ExpInt, exp_offset + exp_delta);
             if (new_exponent > math.maxInt(E)) {
-                return inf.copysign(x.significand);
+                return inf.copysign(significand);
             }
             if (new_exponent < math.minInt(E)) {
-                return zero.copysign(x.significand);
+                return zero.copysign(significand);
             }
             return .{
-                .significand = math.ldexp(x.significand, -exp_offset),
+                .significand = math.ldexp(significand, -exp_offset),
                 .exponent = @intCast(new_exponent),
             };
         }
