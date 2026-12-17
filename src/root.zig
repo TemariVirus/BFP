@@ -896,7 +896,10 @@ pub fn BigFloat(
             const power_mantissa = (power_repr & frac_mask) | (1 << math.floatFractionalBits(S));
             const binary_point: math.Log2Int(Int) = @intCast(
                 math.floatFractionalBits(S) -
-                    math.clamp(power.exponent, -1, math.floatFractionalBits(S)),
+                    @as(
+                        math.IntFittingRange(math.minInt(E), math.floatFractionalBits(S)),
+                        math.clamp(power.exponent, -1, math.floatFractionalBits(S)),
+                    ),
             );
             const is_odd = ((power_mantissa >> binary_point) & 1 == 1) and
                 (power.exponent <= math.floatFractionalBits(S));

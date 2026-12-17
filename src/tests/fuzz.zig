@@ -314,3 +314,68 @@ test "fuzz parse" {
         try testing.fuzz(Ctx{}, Ctx.testOneParse, .{});
     }
 }
+
+fn testOneAsserts(_: void, s: *testing.Smith) !void {
+    inline for (.{
+        BigFloat(f16, i4),
+        BigFloat(f16, i16),
+        BigFloat(f32, i32),
+        BigFloat(f32, i96),
+        BigFloat(f64, i64),
+        BigFloat(f80, i176),
+        BigFloat(f128, i128),
+    }) |BF| {
+        var discarding: std.Io.Writer.Discarding = .init(&.{});
+        var buf: [1024 * 1024]u8 = undefined;
+        const bf = s.value(BF).canonical();
+        const rhs = s.value(BF).canonical();
+
+        _ = BF.init(s.value(u128));
+        _ = BF.init(s.value(f80));
+        _ = BF.init(s.value(f128));
+        _ = BF.initExact(s.value(u128));
+        _ = BF.initExact(s.value(f80));
+        _ = BF.initExact(s.value(f128));
+        _ = bf.toFloat(f16);
+        _ = bf.toFloat(f32);
+        _ = bf.toFloat(f64);
+        _ = bf.toFloat(f80);
+        _ = bf.toFloat(f128);
+        _ = BF.parse(buf[0..s.slice(&buf)]) catch {};
+        if (bf.isFinite()) {
+            _ = bf.toDecimal();
+        }
+        _ = try bf.format(&discarding.writer);
+        _ = try bf.formatNumber(&discarding.writer, std.fmt.Number{
+            .alignment = s.value(std.fmt.Alignment),
+            .case = s.value(std.fmt.Case),
+            .fill = s.value(u8),
+            .mode = ([_]std.fmt.Number.Mode{ .binary, .hex, .octal, .scientific })[s.index(4)],
+            .precision = if (s.value(bool)) null else s.value(u24),
+            .width = if (s.value(bool)) null else s.value(u24),
+        });
+        _ = bf.isCanonical();
+        _ = bf.eql(rhs);
+        _ = bf.approxEqRel(rhs, 0.01);
+        _ = bf.approxEqRel(rhs, 100);
+        _ = bf.gt(rhs);
+        _ = bf.gte(rhs);
+        _ = bf.lt(rhs);
+        _ = bf.lte(rhs);
+        _ = bf.inv();
+        _ = bf.max(rhs);
+        _ = bf.min(rhs);
+        _ = bf.add(rhs);
+        _ = bf.sub(rhs);
+        _ = bf.mul(rhs);
+        _ = bf.div(rhs);
+        _ = bf.pow(rhs);
+        _ = bf.powi(s.value(@FieldType(BF, "exponent")));
+        _ = bf.exp2();
+        _ = bf.log2();
+    }
+}
+
+test "fuzz asserts" {
+    try testing.fuzz({}, testOneAsserts, .{});
+}
