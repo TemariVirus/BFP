@@ -1,5 +1,5 @@
 const std = @import("std");
-const math = std.math;
+const float = std.math.float;
 const testing = std.testing;
 
 const BigFloat = @import("../root.zig").BigFloat;
@@ -33,36 +33,36 @@ test "init" {
 
         @setEvalBranchQuota(10_000);
         try testing.expectEqual(
-            if (comptime utils.fitsInt(E, math.floatExponentMin(S)))
+            if (comptime utils.fitsInt(E, float.exponentMin(S)))
                 F{
                     .significand = 1,
-                    .exponent = math.floatExponentMin(S),
+                    .exponent = float.exponentMin(S),
                 }
             else
                 F.init(0),
-            F.init(math.floatMin(S)),
+            F.init(float.min(S)),
         );
         try testing.expectEqual(
-            if (comptime utils.fitsInt(E, math.floatExponentMin(S) - math.floatFractionalBits(S)))
+            if (comptime utils.fitsInt(E, float.exponentMin(S) - float.fractionalBits(S)))
                 F{
                     .significand = 1,
-                    .exponent = math.floatExponentMin(S) - math.floatFractionalBits(S),
+                    .exponent = float.exponentMin(S) - float.fractionalBits(S),
                 }
             else
                 F.init(0),
-            F.init(math.floatTrueMin(S)),
+            F.init(float.trueMin(S)),
         );
 
         try testing.expectEqual(F{
-            .significand = math.inf(S),
+            .significand = float.inf(S),
             .exponent = 0,
-        }, F.init(math.inf(S)));
+        }, F.init(float.inf(S)));
         try testing.expectEqual(F{
-            .significand = -math.inf(S),
+            .significand = -float.inf(S),
             .exponent = 0,
-        }, F.init(-math.inf(S)));
-        try testing.expect(math.isNan(
-            F.init(math.nan(S)).significand,
+        }, F.init(-float.inf(S)));
+        try testing.expect(float.isNan(
+            F.init(float.nan(S)).significand,
         ));
     }
 
@@ -126,36 +126,36 @@ test "initExact" {
 
         @setEvalBranchQuota(10_000);
         try testing.expectEqual(
-            if (comptime utils.fitsInt(E, math.floatExponentMin(S)))
+            if (comptime utils.fitsInt(E, float.exponentMin(S)))
                 F{
                     .significand = 1,
-                    .exponent = math.floatExponentMin(S),
+                    .exponent = float.exponentMin(S),
                 }
             else
                 null,
-            F.initExact(math.floatMin(S)),
+            F.initExact(float.min(S)),
         );
         try testing.expectEqual(
-            if (comptime utils.fitsInt(E, math.floatExponentMin(S) - math.floatFractionalBits(S)))
+            if (comptime utils.fitsInt(E, float.exponentMin(S) - float.fractionalBits(S)))
                 F{
                     .significand = 1,
-                    .exponent = math.floatExponentMin(S) - math.floatFractionalBits(S),
+                    .exponent = float.exponentMin(S) - float.fractionalBits(S),
                 }
             else
                 null,
-            F.initExact(math.floatTrueMin(S)),
+            F.initExact(float.trueMin(S)),
         );
 
         try testing.expectEqual(F{
-            .significand = math.inf(S),
+            .significand = float.inf(S),
             .exponent = 0,
-        }, F.initExact(math.inf(S)));
+        }, F.initExact(float.inf(S)));
         try testing.expectEqual(F{
-            .significand = -math.inf(S),
+            .significand = -float.inf(S),
             .exponent = 0,
-        }, F.initExact(-math.inf(S)));
-        try testing.expect(math.isNan(
-            F.initExact(math.nan(S)).?.significand,
+        }, F.initExact(-float.inf(S)));
+        try testing.expect(float.isNan(
+            F.initExact(float.nan(S)).?.significand,
         ));
     }
 

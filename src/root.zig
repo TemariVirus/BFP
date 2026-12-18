@@ -1,5 +1,6 @@
 const std = @import("std");
 const math = std.math;
+const float = math.float;
 const assert = std.lang.assert;
 const testing = std.testing;
 const Reader = std.Io.Reader;
@@ -56,13 +57,13 @@ pub fn BigFloat(
         pub const Decimal = Render.Decimal;
 
         // zig fmt: off
-        pub const inf: Self =       .{ .significand = math.inf(S),             .exponent = 0 };
-        pub const nan: Self =       .{ .significand = math.nan(S),             .exponent = 0 };
+        pub const inf: Self =       .{ .significand = float.inf(S),             .exponent = 0 };
+        pub const nan: Self =       .{ .significand = float.nan(S),             .exponent = 0 };
         /// Largest value smaller than `+inf`.
         /// The smallest value larger than `-inf` is `max_value.neg()`.
-        pub const max_value: Self = .{ .significand = math.nextAfter(S, 2, 0), .exponent = math.maxInt(E) };
+        pub const max_value: Self = .{ .significand = float.nextAfter(S, 2, 0), .exponent = math.maxInt(E) };
         /// Smallest value larger than `+0`.
-        pub const min_value: Self = .{ .significand = 1,                       .exponent = math.minInt(E) };
+        pub const min_value: Self = .{ .significand = 1,                        .exponent = math.minInt(E) };
         // zig fmt: on
 
         const zero: Self = .{ .significand = 0, .exponent = 0 };
@@ -84,7 +85,7 @@ pub fn BigFloat(
                     // Zig ints go up to 65,535 bits, so using i32 is always safe
                     var exponent: i32 = math.log2_int(Unsigned, @abs(x));
 
-                    const shift = @max(0, exponent - math.floatFractionalBits(S));
+                    const shift = @max(0, exponent - float.fractionalBits(S));
                     const frac_mask = (@as(Unsigned, 1) << @intCast(shift)) - 1;
                     const half = frac_mask >> 1;
                     const frac = @as(Unsigned, @bitCast(x)) & frac_mask;
@@ -126,7 +127,7 @@ pub fn BigFloat(
                     };
 
                     comptime assert(nan.exponent == inf.exponent);
-                    if (math.isNan(significand) or math.isInf(significand)) {
+                    if (float.isNan(significand) or float.isInf(significand)) {
                         return .{ .significand = significand, .exponent = nan.exponent };
                     }
                     if (significand == 0 or exponent < math.minInt(E)) return zero.copysign(significand);
@@ -175,7 +176,7 @@ pub fn BigFloat(
                     const log2_x = math.log2_int(Unsigned, @abs(x));
                     const frac_bits_needed = @as(i32, log2_x) - @ctz(x);
                     // Precision check
-                    if (frac_bits_needed > math.floatFractionalBits(S)) return false;
+                    if (frac_bits_needed > float.fractionalBits(S)) return false;
                     // Size check
                     return log2_x <= math.maxInt(E);
                 },
@@ -185,7 +186,7 @@ pub fn BigFloat(
                     return comptime canRepresentExact(@as(Int, x));
                 },
                 .float => {
-                    if (math.isInf(x) or math.isNan(x)) return true;
+                    if (float.isInf(x) or float.isNan(x)) return true;
                     const lossy = init(x).toFloat(T);
                     return lossy == x;
                 },
@@ -268,10 +269,10 @@ pub fn BigFloat(
                 else => return error.InvalidCharacter,
             };
 
-            assert(!math.isNan(s));
+            assert(!float.isNan(s));
             if (s == 0) {
                 assert(e == zero.exponent);
-            } else if (math.isInf(s)) {
+            } else if (float.isInf(s)) {
                 assert(e == inf.exponent);
             } else assert(1 <= s and s < 2);
             if (r.seek < str.len) {
@@ -326,7 +327,7 @@ pub fn BigFloat(
                     1 + // Integer part
                     1 + // Binary point
                     // Fractional part
-                    (if (options.precision) |p| p else math.floatFractionalBits(S)) +
+                    (if (options.precision) |p| p else float.fractionalBits(S)) +
                     1 + // 'p'
                     maxBinaryExponentDigitCount,
                 .octal => 1 + // Negative sign
@@ -334,7 +335,7 @@ pub fn BigFloat(
                     1 + // Integer part
                     1 + // Octal point
                     // Fractional part
-                    (if (options.precision) |p| p else (math.floatFractionalBits(S) + 2) / 3) +
+                    (if (options.precision) |p| p else (float.fractionalBits(S) + 2) / 3) +
                     1 + // 'p'
                     maxBinaryExponentDigitCount,
                 .hex => 1 + // Negative sign
@@ -342,7 +343,7 @@ pub fn BigFloat(
                     1 + // Integer part
                     1 + // Hex point
                     // Fractional part
-                    (if (options.precision) |p| p else (math.floatFractionalBits(S) + 3) / 4) +
+                    (if (options.precision) |p| p else (float.fractionalBits(S) + 3) / 4) +
                     1 + // 'p'
                     maxBinaryExponentDigitCount,
             };
@@ -403,7 +404,7 @@ pub fn BigFloat(
 
         /// Returns whether `self` is negative or negative 0.
         pub fn signBit(self: Self) bool {
-            return math.signbit(self.significand);
+            return float.signbit(self.significand);
         }
 
         /// Returns a value with the magnitude of `magnitude` and the sign of `_sign`.
@@ -416,17 +417,17 @@ pub fn BigFloat(
 
         /// Returns whether `self` is an infinity, ignoring sign.
         pub fn isInf(self: Self) bool {
-            return math.isInf(self.significand);
+            return float.isInf(self.significand);
         }
 
         /// Returns whether `self` is NaN.
         pub fn isNan(self: Self) bool {
-            return math.isNan(self.significand);
+            return float.isNan(self.significand);
         }
 
         /// Returns whether `self` is a finite value.
         pub fn isFinite(self: Self) bool {
-            return math.isFinite(self.significand);
+            return float.isFinite(self.significand);
         }
 
         /// Returns whether `self` is in canonical form.
@@ -585,22 +586,22 @@ pub fn BigFloat(
         ///
         /// Asserts that `x` is finite and non-zero.
         fn floatExponent(x: S) i32 {
-            assert(math.isFinite(x));
+            assert(float.isFinite(x));
             assert(x != 0);
 
             const Int: type = @Int(.unsigned, @typeInfo(S).float.bits);
-            const MantInt: type = @Int(.unsigned, math.floatMantissaBits(S));
-            const ExpInt = @Int(.unsigned, math.floatExponentBits(S));
-            const bias: comptime_int = (1 << (math.floatExponentBits(S) - 1)) - 1;
-            const ones_place: comptime_int = math.floatMantissaBits(S) - math.floatFractionalBits(S);
+            const MantInt: type = @Int(.unsigned, float.mantissaBits(S));
+            const ExpInt = @Int(.unsigned, float.exponentBits(S));
+            const bias: comptime_int = (1 << (float.exponentBits(S) - 1)) - 1;
+            const ones_place: comptime_int = float.mantissaBits(S) - float.fractionalBits(S);
 
             const v: Int = @bitCast(x);
             const m: MantInt = @truncate(v);
-            const e: ExpInt = @truncate(v >> math.floatMantissaBits(S));
+            const e: ExpInt = @truncate(v >> float.mantissaBits(S));
 
             return switch (e) {
                 // subnormal
-                0 => -math.floatExponentMax(S) - @as(i32, @clz(m)) + ones_place,
+                0 => -float.exponentMax(S) - @as(i32, @clz(m)) + ones_place,
                 // normal
                 else => @as(i32, e) - bias,
             };
@@ -610,16 +611,16 @@ pub fn BigFloat(
         /// Asserts that `x` is normal.
         /// Asserts that the result is normal.
         fn ldexpFast(x: S, n: i32) S {
-            assert(math.isNormal(x));
+            assert(float.isNormal(x));
             {
                 const result_exponent = floatExponent(x) +| n;
                 // The trick below doesn't work if the result is subnormal or infinity.
-                assert(result_exponent <= math.floatExponentMax(S));
-                assert(result_exponent >= math.floatExponentMin(S));
+                assert(result_exponent <= float.exponentMax(S));
+                assert(result_exponent >= float.exponentMin(S));
             }
 
             const SBits = @Int(.signed, @typeInfo(S).float.bits);
-            const mantissa_bits = math.floatMantissaBits(S);
+            const mantissa_bits = float.mantissaBits(S);
             const repr: SBits = @bitCast(x);
             const exp_diff = @as(SBits, @intCast(n)) << mantissa_bits;
             return @bitCast(repr + exp_diff);
@@ -630,7 +631,7 @@ pub fn BigFloat(
         fn fixBadF80(x: S) struct { S, i32 } {
             if (S != f80) return .{ x, 0 };
 
-            const R = math.float.Repr(f80);
+            const R = float.Repr(f80);
             var repr: R = @bitCast(x);
             switch (repr.exponent) {
                 .denormal => if ((repr.mantissa >> 63) & 1 == 1) {
@@ -739,7 +740,7 @@ pub fn BigFloat(
 
             // The exponent difference is too large, we can just return lhs
             const exp_diff = math.sub(E, lhs.exponent, rhs.exponent) catch return lhs;
-            if (exp_diff > math.floatFractionalBits(S) + 2) return lhs;
+            if (exp_diff > float.fractionalBits(S) + 2) return lhs;
 
             const normalized_rhs = ldexpFast(rhs.significand, @intCast(-exp_diff));
             return canonicalFinite(.{
@@ -786,7 +787,7 @@ pub fn BigFloat(
 
             // The exponent difference is too large, we can just return lhs
             const exp_diff = math.sub(E, lhs.exponent, rhs.exponent) catch return lhs;
-            if (exp_diff > math.floatFractionalBits(S) + 2) return lhs;
+            if (exp_diff > float.fractionalBits(S) + 2) return lhs;
 
             const normalized_rhs = ldexpFast(rhs.significand, @intCast(-exp_diff));
             return canonicalFinite(.{
@@ -808,7 +809,7 @@ pub fn BigFloat(
             assert(rhs.isCanonical());
 
             const significand = lhs.significand * rhs.significand;
-            if (!math.isFinite(significand) or significand == 0) {
+            if (!float.isFinite(significand) or significand == 0) {
                 comptime assert(nan.exponent == inf.exponent);
                 comptime assert(nan.exponent == zero.exponent);
                 return .{ .significand = significand, .exponent = nan.exponent };
@@ -842,7 +843,7 @@ pub fn BigFloat(
             assert(rhs.isCanonical());
 
             const significand = lhs.significand / rhs.significand;
-            if (!math.isFinite(significand) or significand == 0) {
+            if (!float.isFinite(significand) or significand == 0) {
                 comptime assert(nan.exponent == inf.exponent);
                 comptime assert(nan.exponent == zero.exponent);
                 return .{ .significand = significand, .exponent = nan.exponent };
@@ -905,13 +906,13 @@ pub fn BigFloat(
             if (power.isInf()) {
                 return if (base.eql(comptime init(-1)))
                     one
-                else if ((base.significand == 0 or base.exponent < 0) == math.isPositiveInf(power.significand))
+                else if ((base.significand == 0 or base.exponent < 0) == float.isPositiveInf(power.significand))
                     zero
                 else
                     inf;
             }
             if (base.isInf()) {
-                return if (math.isNegativeInf(base.significand))
+                return if (float.isNegativeInf(base.significand))
                     pow(comptime init(-0.0), power.neg())
                 else if (power.significand < 0)
                     zero
@@ -922,17 +923,17 @@ pub fn BigFloat(
 
             const Int: type = @Int(.unsigned, @typeInfo(S).float.bits);
             const power_repr: Int = @bitCast(power.significand);
-            const frac_mask = (@as(Int, 1) << math.floatFractionalBits(S)) - 1;
-            const power_mantissa = (power_repr & frac_mask) | (1 << math.floatFractionalBits(S));
+            const frac_mask = (@as(Int, 1) << float.fractionalBits(S)) - 1;
+            const power_mantissa = (power_repr & frac_mask) | (1 << float.fractionalBits(S));
             const binary_point: math.Log2Int(Int) = @intCast(
-                math.floatFractionalBits(S) -
+                float.fractionalBits(S) -
                     @as(
-                        math.IntFittingRange(math.minInt(E), math.floatFractionalBits(S)),
-                        math.clamp(power.exponent, -1, math.floatFractionalBits(S)),
+                        math.IntFittingRange(math.minInt(E), float.fractionalBits(S)),
+                        math.clamp(power.exponent, -1, float.fractionalBits(S)),
                     ),
             );
             const is_odd = ((power_mantissa >> binary_point) & 1 == 1) and
-                (power.exponent <= math.floatFractionalBits(S));
+                (power.exponent <= float.fractionalBits(S));
             const fraction = power_mantissa & ((@as(Int, 1) << binary_point) - 1);
 
             if (base.significand != 0 and fraction != 0) {
@@ -988,14 +989,14 @@ pub fn BigFloat(
         fn exp2Int(n: E) S {
             assert(n < 0);
 
-            const mantissa_bits = math.floatMantissaBits(S);
-            const fractional_bits = math.floatFractionalBits(S);
+            const mantissa_bits = float.mantissaBits(S);
+            const fractional_bits = float.fractionalBits(S);
 
             const SBits = @Int(.unsigned, @typeInfo(S).float.bits);
             const mantissa_mask: SBits = (1 << mantissa_bits) - 1;
             const repr: SBits = @bitCast(@as(S, 1));
 
-            const exponent = math.floatExponentMax(S);
+            const exponent = float.exponentMax(S);
             if (n <= -exponent) {
                 if (n < -(mantissa_bits + exponent)) {
                     return 0; // Severe underflow. Return 0
@@ -1037,7 +1038,7 @@ pub fn BigFloat(
                 @branchHint(.unlikely);
                 return nan;
             }
-            if (self.significand == math.inf(S)) {
+            if (self.significand == float.inf(S)) {
                 @branchHint(.unlikely);
                 return inf;
             }
@@ -1059,20 +1060,20 @@ pub fn BigFloat(
             }
 
             // Enough bits for E and the fractional bits of S
-            const SE = @Int(.unsigned, @typeInfo(E).int.bits + math.floatFractionalBits(S));
+            const SE = @Int(.unsigned, @typeInfo(E).int.bits + float.fractionalBits(S));
             const SMask = @Int(.unsigned, @typeInfo(S).float.bits);
-            const SInt = @Int(.unsigned, math.floatFractionalBits(S) + 1);
-            const FInt = @Int(.unsigned, math.floatFractionalBits(S));
+            const SInt = @Int(.unsigned, float.fractionalBits(S) + 1);
+            const FInt = @Int(.unsigned, float.fractionalBits(S));
             const @"2^e" = @as(SE, 1) << @intCast(self.exponent);
-            const s = @as(SInt, @truncate(@as(SMask, @bitCast(self.significand)))) | (1 << math.floatFractionalBits(S));
+            const s = @as(SInt, @truncate(@as(SMask, @bitCast(self.significand)))) | (1 << float.fractionalBits(S));
             const exponent = @"2^e" * s;
-            if (exponent >> math.floatFractionalBits(S) > math.maxInt(E)) {
+            if (exponent >> float.fractionalBits(S) > math.maxInt(E)) {
                 return inf;
             }
-            const i: E = @intCast(exponent >> math.floatFractionalBits(S));
+            const i: E = @intCast(exponent >> float.fractionalBits(S));
 
             const f_mantissa: FInt = @truncate(exponent);
-            const f = math.ldexp(@as(S, @floatFromInt(f_mantissa)), -math.floatFractionalBits(S));
+            const f = math.ldexp(@as(S, @floatFromInt(f_mantissa)), -float.fractionalBits(S));
             return .{ .significand = _exp2(f), .exponent = i };
         }
 
@@ -1094,11 +1095,11 @@ pub fn BigFloat(
                 else => S,
             };
             // Result always fits in the range of _S
-            if (math.minInt(E) >= -math.floatMax(_S)) {
+            if (math.minInt(E) >= -float.max(_S)) {
                 return init(_log2(@as(_S, self.significand)) + @as(_S, @floatFromInt(self.exponent)));
             }
             // Result always fits in the range of f64
-            if (math.minInt(E) >= -math.floatMax(f64) and @typeInfo(S).float.bits <= 64) {
+            if (math.minInt(E) >= -float.max(f64) and @typeInfo(S).float.bits <= 64) {
                 const s: f64 = _log2(@as(f64, self.significand));
                 const e: f64 = @floatFromInt(self.exponent);
                 return init(s + e);

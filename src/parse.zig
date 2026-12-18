@@ -1,6 +1,7 @@
 const std = @import("std");
 const fmt = std.fmt;
 const math = std.math;
+const float = math.float;
 const assert = std.lang.assert;
 const Reader = std.Io.Reader;
 
@@ -202,7 +203,7 @@ pub fn parsePowerOf2Base(
     const M = MantissaInt(S);
     const bits_per_digit: comptime_int = comptime math.log2(base);
     // 2 Extra bits needed for rounding
-    const bit_width_with_rounding = math.floatFractionalBits(S) + 3;
+    const bit_width_with_rounding = float.fractionalBits(S) + 3;
     const max_digit_count = (bit_width_with_rounding + 2 * bits_per_digit - 2) / bits_per_digit;
 
     const sig_str = try parseSignificand(base, max_digit_count, 'p', reader);
@@ -243,17 +244,17 @@ pub fn parsePowerOf2Base(
     // Drop rounding bits
     mantissa >>= 2;
     // Handle overflow
-    if (mantissa >= @as(M, 1) << (math.floatFractionalBits(S) + 1)) {
+    if (mantissa >= @as(M, 1) << (float.fractionalBits(S) + 1)) {
         mantissa >>= 1;
         binary_point += 1;
     }
     // Remove implicit one
-    assert(mantissa < @as(M, 1) << (math.floatMantissaBits(S) + 1));
-    if (math.floatMantissaBits(S) == math.floatFractionalBits(S)) {
-        mantissa &= ~(@as(M, 1) << math.floatMantissaBits(S));
+    assert(mantissa < @as(M, 1) << (float.mantissaBits(S) + 1));
+    if (float.mantissaBits(S) == float.fractionalBits(S)) {
+        mantissa &= ~(@as(M, 1) << float.mantissaBits(S));
     }
     // Insert biased 0 exponent
-    const s_repr: C = @as(C, math.floatExponentMax(S) << math.floatMantissaBits(S)) | @as(C, @truncate(mantissa));
+    const s_repr: C = @as(C, float.exponentMax(S) << float.mantissaBits(S)) | @as(C, @truncate(mantissa));
     const significand: S = @bitCast(s_repr);
 
     const EPlus = math.IntFittingRange(
@@ -263,7 +264,7 @@ pub fn parsePowerOf2Base(
     const exponent: EPlus = if (std.ascii.startsWithIgnoreCase(reader.buffered(), "p")) exponent: {
         reader.toss(1);
         break :exponent parseExponent(EPlus, reader, binary_point) catch |err| switch (err) {
-            error.Overflow => return .{ math.inf(S), 0 },
+            error.Overflow => return .{ float.inf(S), 0 },
             error.Underflow => return .{ 0, 0 },
             error.InvalidCharacter => return error.InvalidCharacter,
         };
@@ -273,7 +274,7 @@ pub fn parsePowerOf2Base(
         return .{ 0, 0 };
     }
     if (exponent > math.maxInt(E)) {
-        return .{ math.inf(S), 0 };
+        return .{ float.inf(S), 0 };
     }
     return .{ significand, @intCast(exponent) };
 }
@@ -333,7 +334,7 @@ pub fn parseBase10(
         // The base-2 exponent has larger magnitude than the base-10 exponent,
         // so an overflow here is always an overflow for the final result.
         break :exponent parseExponent(EPlus, reader, decimal_point) catch |err| switch (err) {
-            error.Overflow => return .{ math.inf(S), 0 },
+            error.Overflow => return .{ float.inf(S), 0 },
             error.Underflow => return .{ 0, 0 },
             error.InvalidCharacter => return error.InvalidCharacter,
         };
@@ -342,7 +343,7 @@ pub fn parseBase10(
     const max_exp = comptime floor_log10_2pown(E);
     const norm_e10 = e10 + (sig_str.digit_count - 1);
     if (norm_e10 < -max_exp - 1) return .{ 0, 0 };
-    if (norm_e10 > max_exp) return .{ math.inf(S), 0 };
+    if (norm_e10 > max_exp) return .{ float.inf(S), 0 };
 
     var m10: M = 0;
     for (sig_str.toString()) |d| {
@@ -355,7 +356,7 @@ pub fn parseBase10(
 
     var m2: Cx2 = blk: {
         const Cx3 = @Int(.unsigned, @typeInfo(M).int.bits + @typeInfo(Cx2).int.bits);
-        const m = @as(Cx3, m10) * int_math.pow10(Cx2, math.floatFractionalBits(S) + 1, e10);
+        const m = @as(Cx3, m10) * int_math.pow10(Cx2, float.fractionalBits(S) + 1, e10);
         // pow10 can be off by a few bits, so we discard the inaccurate low bits
         break :blk @truncate((m >> @typeInfo(M).int.bits) + @intFromBool(sticky_bit));
     };
@@ -376,7 +377,7 @@ pub fn parseBase10(
         break :blk exp + @as(Ex3, m2_msb) - m10_lz + @typeInfo(M).int.bits - 1;
     };
 
-    const frac_bits: comptime_int = @typeInfo(Cx2).int.bits - math.floatFractionalBits(S) - 1;
+    const frac_bits: comptime_int = @typeInfo(Cx2).int.bits - float.fractionalBits(S) - 1;
     const dropped_mask = (@as(Cx2, 1) << (frac_bits - 2)) - 1;
     const dropped_bits = m2 & dropped_mask;
     // Add 1 bit for rounding, 1 for sticky
@@ -391,19 +392,19 @@ pub fn parseBase10(
     // Drop rounding bits
     s_repr >>= 2;
     // Handle overflow
-    if (s_repr >= @as(C, 1) << (math.floatFractionalBits(S) + 1)) {
+    if (s_repr >= @as(C, 1) << (float.fractionalBits(S) + 1)) {
         s_repr >>= 1;
         e2 += 1;
     }
     if (e2 < math.minInt(E)) return .{ 0, 0 };
-    if (e2 > math.maxInt(E)) return .{ math.inf(S), 0 };
+    if (e2 > math.maxInt(E)) return .{ float.inf(S), 0 };
 
     // Remove implicit one
-    if (math.floatMantissaBits(S) == math.floatFractionalBits(S)) {
-        s_repr &= ~(@as(C, 1) << math.floatMantissaBits(S));
+    if (float.mantissaBits(S) == float.fractionalBits(S)) {
+        s_repr &= ~(@as(C, 1) << float.mantissaBits(S));
     }
     // Insert biased 0 exponent
-    s_repr |= math.floatExponentMax(S) << math.floatMantissaBits(S);
+    s_repr |= float.exponentMax(S) << float.mantissaBits(S);
 
     return .{ @bitCast(s_repr), @intCast(e2) };
 }

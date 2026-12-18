@@ -31,7 +31,7 @@ pub fn bigFloatTypes(
 pub fn EmulatedFloat(F: type) type {
     return BigFloat(
         F,
-        @Int(.signed, std.math.floatExponentBits(F)),
+        @Int(.signed, std.math.float.exponentBits(F)),
     );
 }
 

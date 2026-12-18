@@ -53,7 +53,7 @@ test "pow" {
             F.init(1.23).pow(.init(-1)),
             utils.f64_error_tolerance,
         );
-        if (math.floatFractionalBits(@FieldType(F, "significand")) + 1 >= @typeInfo(@FieldType(F, "exponent")).int.bits) {
+        if (math.float.fractionalBits(@FieldType(F, "significand")) + 1 >= @typeInfo(@FieldType(F, "exponent")).int.bits) {
             try testing.expectEqual(
                 F{ .significand = 1, .exponent = max_exp },
                 F.init(2).pow(.init(max_exp)),
@@ -66,7 +66,7 @@ test "pow" {
 
         // Overflow/underflow
         const is_even = @typeInfo(@FieldType(F, "exponent")).int.bits - 1 >
-            1 + math.floatFractionalBits(@FieldType(F, "significand"));
+            1 + math.float.fractionalBits(@FieldType(F, "significand"));
         try testing.expectEqual(
             F.inf,
             F.init(100).pow(.init(max_exp)),

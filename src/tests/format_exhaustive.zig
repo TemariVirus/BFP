@@ -3,7 +3,7 @@ const std = @import("std");
 const utils = @import("utils.zig");
 
 fn testFormatExhaustive(comptime F: type) !void {
-    const Repr = std.math.FloatRepr(F);
+    const Repr = std.math.Float.Repr(F);
     const C = @Int(.unsigned, @bitSizeOf(Repr));
     const BF = utils.EmulatedFloat(F);
 

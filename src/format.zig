@@ -1,5 +1,6 @@
 const std = @import("std");
 const math = std.math;
+const float = math.float;
 const assert = std.lang.assert;
 const Writer = std.Io.Writer;
 
@@ -26,7 +27,7 @@ pub fn formatNoWidth(
     writer: *Writer,
     options: std.fmt.Number,
 ) Writer.Error!void {
-    if (math.signbit(bf.significand)) try writer.writeByte('-');
+    if (float.signbit(bf.significand)) try writer.writeByte('-');
     if (try formatSpecial(bf.significand, writer, options.case)) return;
 
     return switch (options.mode) {
@@ -42,14 +43,14 @@ pub fn formatNoWidth(
 /// Returns true if a special case was formatted.
 /// Otherwise, returns false and nothing is written to `writer`.
 fn formatSpecial(significand: anytype, writer: *Writer, case: std.fmt.Case) Writer.Error!bool {
-    if (math.isNan(significand)) {
+    if (float.isNan(significand)) {
         try writer.writeAll(switch (case) {
             .lower => "nan",
             .upper => "NAN",
         });
         return true;
     }
-    if (math.isInf(significand)) {
+    if (float.isInf(significand)) {
         try writer.writeAll(switch (case) {
             .lower => "inf",
             .upper => "INF",
@@ -80,7 +81,7 @@ fn formatDecimal(
     }
 
     assert(bf.significand > 0);
-    assert(math.isNormal(bf.significand));
+    assert(float.isNormal(bf.significand));
 
     const decimal = if (precision) |p| blk: {
         const d = bf.toDecimal();
@@ -178,7 +179,7 @@ fn formatScientific(
     }
 
     assert(bf.significand > 0);
-    assert(math.isNormal(bf.significand));
+    assert(float.isNormal(bf.significand));
 
     const decimal = if (precision) |p| blk: {
         const d = bf.toDecimal();
@@ -231,13 +232,13 @@ fn formatPowerOf2Base(
     }
 
     assert(self.significand > 0);
-    assert(math.isNormal(self.significand));
+    assert(float.isNormal(self.significand));
 
     const C = @Int(.unsigned, @typeInfo(S).float.bits);
     const bits_per_digit = comptime math.log2(base);
 
-    const mantissa_bits = std.math.floatMantissaBits(S);
-    const fractional_bits = std.math.floatFractionalBits(S);
+    const mantissa_bits = float.mantissaBits(S);
+    const fractional_bits = float.fractionalBits(S);
     const mantissa_mask = (1 << mantissa_bits) - 1;
 
     const as_bits: C = @bitCast(self.significand);
@@ -267,7 +268,7 @@ fn formatPowerOf2Base(
             // Drop the extra bits.
             mantissa >>= @intCast(extra_bits);
             // Restore the alignment.
-            mantissa <<= @as(std.math.Log2Int(C), @intCast((mantissa_digits - p) * bits_per_digit));
+            mantissa <<= @as(math.Log2Int(C), @intCast((mantissa_digits - p) * bits_per_digit));
 
             const overflow = mantissa & (1 << (1 + mantissa_digits * bits_per_digit)) != 0;
             // Prefer a normalized result in case of overflow.

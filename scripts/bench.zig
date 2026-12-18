@@ -1,6 +1,6 @@
 const std = @import("std");
 const Io = std.Io;
-const math = std.math;
+const float = std.math.float;
 const linux = std.os.linux;
 const PERF = linux.PERF;
 
@@ -586,13 +586,13 @@ fn randomSignificand(T: type, rng: std.Random) T {
     const C = @Int(.unsigned, @typeInfo(T).float.bits);
 
     // Mantissa
-    var repr: C = rng.int(@Int(.unsigned, math.floatMantissaBits(T)));
+    var repr: C = rng.int(@Int(.unsigned, float.mantissaBits(T)));
     // Explicit bit is always 1
-    if (math.floatMantissaBits(T) != math.floatFractionalBits(T)) {
-        repr |= @as(C, 1) << math.floatFractionalBits(T);
+    if (float.mantissaBits(T) != float.fractionalBits(T)) {
+        repr |= @as(C, 1) << float.fractionalBits(T);
     }
     // Exponent is always 0
-    repr |= math.floatExponentMax(T) << math.floatMantissaBits(T);
+    repr |= float.exponentMax(T) << float.mantissaBits(T);
     // Sign
     repr |= @as(C, rng.int(u1)) << (@typeInfo(T).float.bits - 1);
 
@@ -604,7 +604,7 @@ fn randomFloat(T: type, rng: std.Random) T {
         var f: T = undefined;
         while (true) {
             rng.bytes(std.mem.asBytes(&f));
-            if (math.isFinite(f)) return f;
+            if (float.isFinite(f)) return f;
         }
     } else {
         return .init(randomFloat(@FieldType(T, "significand"), rng));
@@ -731,7 +731,7 @@ fn runPow(T: type, data: []const T) void {
                     f64, f80, f128 => f64,
                     else => unreachable,
                 };
-                return math.pow(F, @floatCast(args[0]), @floatCast(args[1]));
+                return std.math.pow(F, @floatCast(args[0]), @floatCast(args[1]));
             } else {
                 return args[0].pow(args[1]);
             }
@@ -750,7 +750,7 @@ fn runPowi(T: type, data: []const T) void {
                     f64, f80, f128 => f64,
                     else => unreachable,
                 };
-                return math.pow(F, @floatCast(base), @floatFromInt(power));
+                return std.math.pow(F, @floatCast(base), @floatFromInt(power));
             } else {
                 return base.powi(power);
             }

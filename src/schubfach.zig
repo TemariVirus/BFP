@@ -4,6 +4,7 @@
 const std = @import("std");
 const assert = std.lang.assert;
 const math = std.math;
+const float = math.float;
 
 const int_math = @import("int_math.zig");
 
@@ -16,7 +17,7 @@ pub fn Render(S: type, _E: type) type {
     const C = @Int(.unsigned, @max(32, @typeInfo(S).float.bits));
     const Cx2 = @Int(.unsigned, 2 * @typeInfo(C).int.bits);
     const E = math.IntFittingRange(
-        math.minInt(_E) - math.floatFractionalBits(S),
+        math.minInt(_E) - float.fractionalBits(S),
         math.maxInt(_E),
     );
 
@@ -124,7 +125,7 @@ pub fn Render(S: type, _E: type) type {
             // Used in pow10
             const b = 2 + @max(
                 @typeInfo(Cx2).int.bits + 8,
-                math.floatFractionalBits(S) + @typeInfo(E).int.bits + 1,
+                float.fractionalBits(S) + @typeInfo(E).int.bits + 1,
             );
             break :blk @max(a, b);
         };
@@ -215,12 +216,12 @@ pub fn Render(S: type, _E: type) type {
         /// The result is not normalized, i.e., the digits may have trailing zeros.
         /// `w` is asserted to be in the interval `[1, 2)`.
         pub fn toDecimal(w: S, e: _E) Decimal {
-            assert(math.isFinite(w));
+            assert(float.isFinite(w));
             assert(1 <= w and w < 2);
 
-            const mant_bits = math.floatMantissaBits(S);
+            const mant_bits = float.mantissaBits(S);
             const mant_mask = (1 << mant_bits) - 1;
-            const fract_bits = math.floatFractionalBits(S);
+            const fract_bits = float.fractionalBits(S);
             const fract_mask = (1 << fract_bits) - 1;
 
             const br: C = @as(@Int(.unsigned, @typeInfo(S).float.bits), @bitCast(w));
@@ -253,7 +254,7 @@ pub fn Render(S: type, _E: type) type {
             assert(1 <= h and h <= 4);
 
             // Convert cb and friends to decimal
-            const scale = int_math.pow10(Cx2, math.floatFractionalBits(S) + 2, -k);
+            const scale = int_math.pow10(Cx2, float.fractionalBits(S) + 2, -k);
             const vb_l = mulHighRoundToOdd(scale, cb_l << h);
             const vb = mulHighRoundToOdd(scale, cb << h);
             const vb_r = mulHighRoundToOdd(scale, cb_r << h);

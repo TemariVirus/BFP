@@ -8,8 +8,7 @@
 //! https://git.musl-libc.org/cgit/musl/tree/src/math/log2.c
 
 const std = @import("std");
-const math = std.math;
-const float = math.float;
+const float = std.math.float;
 
 fn log2f(x_: f32) f32 {
     const ivln2hi: f32 = 1.4428710938e+00;
@@ -28,11 +27,11 @@ fn log2f(x_: f32) f32 {
     if (ix < 0x00800000 or ix >> 31 != 0) {
         // log(+-0) = -inf
         if (ix << 1 == 0) {
-            return -math.inf(f32);
+            return -float.inf(f32);
         }
         // log(-#) = nan
         if (ix >> 31 != 0) {
-            return math.nan(f32);
+            return float.nan(f32);
         }
 
         k -= 25;
@@ -86,11 +85,11 @@ fn log2d(x_: f64) f64 {
     if (hx < 0x00100000 or hx >> 31 != 0) {
         // log(+-0) = -inf
         if (ix << 1 == 0) {
-            return -math.inf(f64);
+            return -float.inf(f64);
         }
         // log(-#) = nan
         if (hx >> 31 != 0) {
-            return math.nan(f64);
+            return float.nan(f64);
         }
 
         // subnormal, scale x
@@ -122,7 +121,7 @@ fn log2d(x_: f64) f64 {
     // hi + lo = f - hfsq + s * (hfsq + R) ~ log(1 + f)
     var hi = f - hfsq;
     var hii = @as(u64, @bitCast(hi));
-    hii &= @as(u64, math.maxInt(u64)) << 32;
+    hii &= @as(u64, std.math.maxInt(u64)) << 32;
     hi = @bitCast(hii);
     const lo = f - hi - hfsq + s * (hfsq + R);
 

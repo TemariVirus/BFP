@@ -1,5 +1,5 @@
 const std = @import("std");
-const math = std.math;
+const float = std.math.float;
 const testing = std.testing;
 
 const BigFloat = @import("../root.zig").BigFloat;
@@ -30,24 +30,24 @@ test "canonical" {
 
         @setEvalBranchQuota(10_000);
         try testing.expectEqual(
-            if (comptime utils.fitsInt(E, math.floatExponentMin(S)))
+            if (comptime utils.fitsInt(E, float.exponentMin(S)))
                 F{
                     .significand = 1,
-                    .exponent = math.floatExponentMin(S),
+                    .exponent = float.exponentMin(S),
                 }
             else
                 F.init(0),
-            F.canonical(.{ .significand = math.floatMin(S), .exponent = 0 }),
+            F.canonical(.{ .significand = float.min(S), .exponent = 0 }),
         );
         try testing.expectEqual(
-            if (comptime utils.fitsInt(E, math.floatExponentMin(S) - math.floatFractionalBits(S)))
+            if (comptime utils.fitsInt(E, float.exponentMin(S) - float.fractionalBits(S)))
                 F{
                     .significand = 1,
-                    .exponent = math.floatExponentMin(S) - math.floatFractionalBits(S),
+                    .exponent = float.exponentMin(S) - float.fractionalBits(S),
                 }
             else
                 F.init(0),
-            F.canonical(.{ .significand = math.floatTrueMin(S), .exponent = 0 }),
+            F.canonical(.{ .significand = float.trueMin(S), .exponent = 0 }),
         );
 
         try utils.expectBitwiseEqual(F{
@@ -59,11 +59,11 @@ test "canonical" {
             .exponent = 0,
         }, F.canonical(.{ .significand = -0.0, .exponent = 0 }));
         try testing.expectEqual(F{
-            .significand = math.inf(S),
+            .significand = float.inf(S),
             .exponent = 0,
-        }, F.canonical(.{ .significand = math.inf(S), .exponent = 0 }));
-        try testing.expect(math.isNan(
-            F.canonical(.{ .significand = math.nan(S), .exponent = 0 }).significand,
+        }, F.canonical(.{ .significand = float.inf(S), .exponent = 0 }));
+        try testing.expect(float.isNan(
+            F.canonical(.{ .significand = float.nan(S), .exponent = 0 }).significand,
         ));
     }
 
@@ -73,14 +73,14 @@ test "canonical" {
         .exponent = 0,
     }, BF80.canonical(.{
         .significand = @bitCast(@as(u80, 0x3fff0000000000000000)),
-        .exponent = math.maxInt(i16),
+        .exponent = std.math.maxInt(i16),
     }));
     try testing.expectEqual(BF80{
         .significand = 0,
         .exponent = 0,
     }, BF80.canonical(.{
         .significand = @bitCast(@as(u80, 0xbfff0000000000000000)),
-        .exponent = math.minInt(i16),
+        .exponent = std.math.minInt(i16),
     }));
 }
 

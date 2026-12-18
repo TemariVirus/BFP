@@ -1,17 +1,18 @@
 const std = @import("std");
 const math = std.math;
+const float = math.float;
 const testing = std.testing;
 
 const BigFloat = @import("../root.zig").BigFloat;
 const utils = @import("utils.zig");
 
 fn getNonsubnormal(comptime F: type, smith: *testing.Smith) F {
-    const Repr = math.float.Repr(F).Normalized;
-    const E = @Int(.unsigned, math.float.exponentBits(F));
+    const Repr = float.Repr(F).Normalized;
+    const E = @Int(.unsigned, float.exponentBits(F));
     return (Repr{
         .fraction = smith.value(Repr.Fraction),
         .exponent = smith.valueRangeAtMost(E, 1, std.math.maxInt(E)),
-    }).reconstruct(smith.value(math.float.Sign));
+    }).reconstruct(smith.value(float.Sign));
 }
 
 // TODO: run fuzz tests in CI
@@ -38,16 +39,16 @@ fn FuzzContext(BF: type, comptime op: TestOp) type {
 
     return struct {
         fn isEquivalent(a: F, b: F) bool {
-            if (math.isNan(a)) {
-                return math.isNan(b);
+            if (float.isNan(a)) {
+                return float.isNan(b);
             } else {
                 return a == b;
             }
         }
 
         fn isApproxEquivalent(a: F, b: F) bool {
-            if (math.isNan(a)) {
-                return math.isNan(b);
+            if (float.isNan(a)) {
+                return float.isNan(b);
             } else {
                 switch (op) {
                     // Our pow isn't very accurate :(
@@ -126,7 +127,7 @@ fn FuzzContext(BF: type, comptime op: TestOp) type {
                 f.* = getNonsubnormal(F, s);
             }
             const expected = applyF(fs);
-            if (math.isFinite(expected) and !math.isNormal(expected)) return;
+            if (float.isFinite(expected) and !float.isNormal(expected)) return;
 
             var bfs: [arg_count]BF = undefined;
             for (0..arg_count) |i| {
