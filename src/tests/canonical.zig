@@ -103,4 +103,9 @@ test "canonical fuzz" {
         .significand = @bitCast(@as(u80, 0xbaa25637064bc20169f0)),
         .exponent = -11168966945217306683726103662702307991860518962146364,
     }));
+
+    try testing.expectEqual(0, BF2.canonical(.{
+        .significand = @bitCast(@as(u80, 0xffff4ca5919c2e9bd61f)),
+        .exponent = 23624336785988531412309921581614817264832442709418457,
+    }).exponent);
 }
