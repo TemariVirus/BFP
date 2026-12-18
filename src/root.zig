@@ -1016,7 +1016,8 @@ pub fn BigFloat(
             }
 
             // Result is exact, and needs no shifting
-            return @as(S, @bitCast(repr - (@as(SBits, @intCast(-n)) << mantissa_bits)));
+            const n_ext: @Int(.signed, @typeInfo(S).float.bits) = @intCast(n);
+            return @as(S, @bitCast(repr +% (@as(SBits, @bitCast(n_ext)) << mantissa_bits)));
         }
 
         /// Returns `2` raised to the power of `self`.

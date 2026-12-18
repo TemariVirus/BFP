@@ -346,6 +346,7 @@ fn testOneAsserts(_: void, s: *testing.Smith) !void {
             _ = bf.toDecimal();
         }
         _ = try bf.format(&discarding.writer);
+        discarding.count = 0;
         _ = try bf.formatNumber(&discarding.writer, std.fmt.Number{
             .alignment = s.value(std.fmt.Alignment),
             .case = s.value(std.fmt.Case),

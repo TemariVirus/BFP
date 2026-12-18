@@ -1,6 +1,7 @@
 const std = @import("std");
 const testing = std.testing;
 
+const BigFloat = @import("../root.zig").BigFloat;
 const utils = @import("utils.zig");
 
 test "exp2" {
@@ -135,4 +136,13 @@ test "exp2" {
         // nan => nan
         try testing.expect(F.nan.exp2().isNan());
     }
+}
+
+// Failed cases from fuzzer
+test "exp2 fuzz" {
+    const BF = BigFloat(f16, i4);
+    _ = BF.exp2(.{
+        .significand = -1.994,
+        .exponent = -8,
+    });
 }
