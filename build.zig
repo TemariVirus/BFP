@@ -19,7 +19,7 @@ pub fn build(b: *std.Build) !void {
     const test_options_mod = test_options.createModule();
 
     testStep(b, target, optimize, test_options_mod);
-    testCrossStep(b, test_options_mod);
+    testCrossStep(b, optimize, test_options_mod);
     benchStep(b, target);
     generateListsStep(b, optimize);
 }
@@ -44,7 +44,11 @@ fn testStep(
     test_step.dependOn(&run_unit_tests.step);
 }
 
-fn testCrossStep(b: *std.Build, test_options: *std.Build.Module) void {
+fn testCrossStep(
+    b: *std.Build,
+    optimize: std.lang.OptimizeMode,
+    test_options: *std.Build.Module,
+) void {
     const test_step = b.step("test-cross", "Run tests on multiple architectures");
     for ([_]std.Target.Query{
         .{ .cpu_arch = .arm, .cpu_model = .baseline },
@@ -90,7 +94,7 @@ fn testCrossStep(b: *std.Build, test_options: *std.Build.Module) void {
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/root.zig"),
                 .target = target,
-                .optimize = .ReleaseSafe,
+                .optimize = optimize,
                 .imports = &.{.{ .name = "options", .module = test_options }},
             }),
         });
@@ -102,7 +106,7 @@ fn testCrossStep(b: *std.Build, test_options: *std.Build.Module) void {
             .root_module = b.createModule(.{
                 .root_source_file = b.path("scripts/test_lists.zig"),
                 .target = target,
-                .optimize = .ReleaseSafe,
+                .optimize = optimize,
                 .imports = &.{.{ .name = "BFP", .module = b.package.modules.get("BFP").? }},
             }),
         });
