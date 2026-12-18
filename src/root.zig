@@ -398,7 +398,7 @@ pub fn BigFloat(
         }
 
         /// Returns -1, 0, or 1.
-        pub fn sign(self: Self) S {
+        pub fn sign(self: Self) i2 {
             return math.sign(self.significand);
         }
 
