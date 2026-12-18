@@ -138,92 +138,58 @@ fn FuzzContext(BF: type, comptime op: TestOp) type {
     };
 }
 
+const fuzz_types = [_]type{
+    utils.EmulatedFloat(f16),
+    utils.EmulatedFloat(f32),
+    utils.EmulatedFloat(f64),
+    utils.EmulatedFloat(f128),
+    BigFloat(f64, i64),
+};
+
 test "fuzz inv" {
-    inline for (.{
-        utils.EmulatedFloat(f16),
-        utils.EmulatedFloat(f32),
-        utils.EmulatedFloat(f64),
-        utils.EmulatedFloat(f128),
-        BigFloat(f64, i64),
-    }) |BF| {
+    inline for (fuzz_types) |BF| {
         const Ctx = FuzzContext(BF, .inv);
         try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
 test "fuzz add" {
-    inline for (.{
-        utils.EmulatedFloat(f16),
-        utils.EmulatedFloat(f32),
-        utils.EmulatedFloat(f64),
-        utils.EmulatedFloat(f128),
-        BigFloat(f64, i64),
-    }) |BF| {
+    inline for (fuzz_types) |BF| {
         const Ctx = FuzzContext(BF, .add);
         try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
 test "fuzz sub" {
-    inline for (.{
-        utils.EmulatedFloat(f16),
-        utils.EmulatedFloat(f32),
-        utils.EmulatedFloat(f64),
-        utils.EmulatedFloat(f128),
-        BigFloat(f64, i64),
-    }) |BF| {
+    inline for (fuzz_types) |BF| {
         const Ctx = FuzzContext(BF, .sub);
         try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
 test "fuzz mul" {
-    inline for (.{
-        utils.EmulatedFloat(f16),
-        utils.EmulatedFloat(f32),
-        utils.EmulatedFloat(f64),
-        utils.EmulatedFloat(f128),
-        BigFloat(f64, i64),
-    }) |BF| {
+    inline for (fuzz_types) |BF| {
         const Ctx = FuzzContext(BF, .mul);
         try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
 test "fuzz div" {
-    inline for (.{
-        utils.EmulatedFloat(f16),
-        utils.EmulatedFloat(f32),
-        utils.EmulatedFloat(f64),
-        utils.EmulatedFloat(f128),
-        BigFloat(f64, i64),
-    }) |BF| {
+    inline for (fuzz_types) |BF| {
         const Ctx = FuzzContext(BF, .div);
         try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
 test "fuzz exp2" {
-    inline for (.{
-        utils.EmulatedFloat(f16),
-        utils.EmulatedFloat(f32),
-        utils.EmulatedFloat(f64),
-        utils.EmulatedFloat(f128),
-        BigFloat(f64, i64),
-    }) |BF| {
+    inline for (fuzz_types) |BF| {
         const Ctx = FuzzContext(BF, .exp2);
         try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
 }
 
 test "fuzz log2" {
-    inline for (.{
-        utils.EmulatedFloat(f16),
-        utils.EmulatedFloat(f32),
-        utils.EmulatedFloat(f64),
-        utils.EmulatedFloat(f128),
-        BigFloat(f64, i64),
-    }) |BF| {
+    inline for (fuzz_types) |BF| {
         const Ctx = FuzzContext(BF, .log2);
         try testing.fuzz(Ctx{}, Ctx.testOne, .{});
     }
@@ -231,6 +197,7 @@ test "fuzz log2" {
 
 test "fuzz pow" {
     inline for (.{
+        // TODO: add f128 when it has an implementation of pow
         utils.EmulatedFloat(f32),
         utils.EmulatedFloat(f64),
         BigFloat(f64, i64),
@@ -315,36 +282,52 @@ test "fuzz parse" {
     }
 }
 
-fn testOneAsserts(_: void, s: *testing.Smith) !void {
-    inline for (.{
-        BigFloat(f16, i4),
-        BigFloat(f16, i16),
-        BigFloat(f32, i32),
-        BigFloat(f32, i96),
-        BigFloat(f64, i64),
-        BigFloat(f80, i176),
-        BigFloat(f128, i128),
-    }) |BF| {
-        var discarding: std.Io.Writer.Discarding = .init(&.{});
-        var buf: [1024 * 1024]u8 = undefined;
-        const bf = s.value(BF).canonical();
-        const rhs = s.value(BF).canonical();
+const fuzz_assert_types = [_]type{
+    BigFloat(f16, i4),
+    BigFloat(f16, i16),
+    BigFloat(f32, i32),
+    BigFloat(f32, i96),
+    BigFloat(f64, i64),
+    BigFloat(f80, i176),
+    BigFloat(f128, i128),
+};
 
+fn testOneConversion(_: void, s: *testing.Smith) !void {
+    inline for (fuzz_assert_types) |BF| {
         _ = BF.init(s.value(u128));
         _ = BF.init(s.value(f80));
         _ = BF.init(s.value(f128));
         _ = BF.initExact(s.value(u128));
         _ = BF.initExact(s.value(f80));
         _ = BF.initExact(s.value(f128));
+
+        const bf = s.value(BF).canonical();
         _ = bf.toFloat(f16);
         _ = bf.toFloat(f32);
         _ = bf.toFloat(f64);
         _ = bf.toFloat(f80);
         _ = bf.toFloat(f128);
+    }
+}
+test "fuzz asserts conversion" {
+    try testing.fuzz({}, testOneConversion, .{});
+}
+
+fn testOneParse(_: void, s: *testing.Smith) !void {
+    inline for (fuzz_assert_types) |BF| {
+        var buf: [1024 * 1024]u8 = undefined;
         _ = BF.parse(buf[0..s.slice(&buf)]) catch {};
-        if (bf.isFinite()) {
-            _ = bf.toDecimal();
-        }
+    }
+}
+test "fuzz asserts parse" {
+    try testing.fuzz({}, testOneParse, .{});
+}
+
+fn testOneFormat(_: void, s: *testing.Smith) !void {
+    inline for (fuzz_assert_types) |BF| {
+        var discarding: std.Io.Writer.Discarding = .init(&.{});
+        const bf = s.value(BF).canonical();
+
         _ = try bf.format(&discarding.writer);
         discarding.count = 0;
         _ = try bf.formatNumber(&discarding.writer, std.fmt.Number{
@@ -355,28 +338,70 @@ fn testOneAsserts(_: void, s: *testing.Smith) !void {
             .precision = if (s.value(bool)) null else s.value(u24),
             .width = if (s.value(bool)) null else s.value(u24),
         });
-        _ = bf.isCanonical();
-        _ = bf.eql(rhs);
-        _ = bf.approxEqRel(rhs, 0.01);
-        _ = bf.approxEqRel(rhs, 100);
-        _ = bf.gt(rhs);
-        _ = bf.gte(rhs);
-        _ = bf.lt(rhs);
-        _ = bf.lte(rhs);
-        _ = bf.inv();
-        _ = bf.max(rhs);
-        _ = bf.min(rhs);
-        _ = bf.add(rhs);
-        _ = bf.sub(rhs);
-        _ = bf.mul(rhs);
-        _ = bf.div(rhs);
-        _ = bf.pow(rhs);
-        _ = bf.powi(s.value(@FieldType(BF, "exponent")));
-        _ = bf.exp2();
-        _ = bf.log2();
     }
 }
+test "fuzz asserts format" {
+    try testing.fuzz({}, testOneFormat, .{});
+}
 
-test "fuzz asserts" {
-    try testing.fuzz({}, testOneAsserts, .{});
+fn testOneCanonical(_: void, s: *testing.Smith) !void {
+    inline for (fuzz_assert_types) |BF| {
+        const bf = s.value(BF);
+
+        _ = bf.isCanonical();
+    }
+}
+test "fuzz asserts canonical" {
+    try testing.fuzz({}, testOneCanonical, .{});
+}
+
+fn testOneCompare(_: void, s: *testing.Smith) !void {
+    inline for (fuzz_assert_types) |BF| {
+        const lhs = s.value(BF).canonical();
+        const rhs = s.value(BF).canonical();
+
+        _ = lhs.eql(rhs);
+        _ = lhs.approxEqRel(rhs, 0.01);
+        _ = lhs.approxEqRel(rhs, 100);
+        _ = lhs.gt(rhs);
+        _ = lhs.gte(rhs);
+        _ = lhs.lt(rhs);
+        _ = lhs.lte(rhs);
+        _ = lhs.max(rhs);
+        _ = lhs.min(rhs);
+    }
+}
+test "fuzz asserts compare" {
+    try testing.fuzz({}, testOneCompare, .{});
+}
+
+fn testOneBasicMath(_: void, s: *testing.Smith) !void {
+    inline for (fuzz_assert_types) |BF| {
+        const lhs = s.value(BF).canonical();
+        const rhs = s.value(BF).canonical();
+
+        _ = lhs.inv();
+        _ = lhs.add(rhs);
+        _ = lhs.sub(rhs);
+        _ = lhs.mul(rhs);
+        _ = lhs.div(rhs);
+    }
+}
+test "fuzz asserts basic math" {
+    try testing.fuzz({}, testOneBasicMath, .{});
+}
+
+fn testOneAssertsExponential(_: void, s: *testing.Smith) !void {
+    inline for (fuzz_assert_types) |BF| {
+        const lhs = s.value(BF).canonical();
+        const rhs = s.value(BF).canonical();
+
+        _ = lhs.pow(rhs);
+        _ = lhs.powi(s.value(@FieldType(BF, "exponent")));
+        _ = lhs.exp2();
+        _ = lhs.log2();
+    }
+}
+test "fuzz asserts exponential" {
+    try testing.fuzz({}, testOneAssertsExponential, .{});
 }
