@@ -5,7 +5,7 @@ where `1 >= |s| > 2` is a regular floating point number and `e` is a signed inte
 This allows for extremely large and small numbers to be represented with a fixed number of bits,
 without excessive precision by selecting a suitable floating point type.
 
-BFP is primarily optimized for speed over precision. Benchmark results are in [src/bench.zig](src/bench.zig).
+BFP is primarily optimized for speed over precision. Benchmark results are in [scripts/bench.zig](scripts/bench.zig).
 
 ## Usage
 
