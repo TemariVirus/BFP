@@ -1,4 +1,5 @@
 const std = @import("std");
+const float = std.math.float;
 const Io = std.Io;
 const Allocator = std.mem.Allocator;
 
@@ -128,7 +129,7 @@ fn generate(
     , .{ op.argCount() + 1, 100 * COUNT });
     for (0..COUNT) |_| {
         var args: [op.argCount()]BF = undefined;
-        try writer.print("    [_]BF{{ ", .{});
+        try writer.print("        [_]BF{{ ", .{});
         for (0..op.argCount()) |i| {
             var bf = nextValue(BF, rng);
             switch (op) {
@@ -155,7 +156,7 @@ fn generate(
             try writer.print("{f}, ", .{bf});
         }
         try printBigFloat(writer, op.apply(args));
-        try writer.print(" }}, \n", .{});
+        try writer.print(" }},\n", .{});
     }
     try writer.print(
         \\    }};
@@ -175,14 +176,19 @@ fn bigFloatDecl(w: *Io.Writer, comptime BF: type) Io.Writer.Error!void {
     , .{ @FieldType(BF, "significand"), @FieldType(BF, "exponent") });
 }
 
-/// Each bit pattern is equally likely.
+/// Each bit pattern (except NaNs and pseudo-infinities) is equally likely.
 fn randomFloat(comptime F: type, rng: std.Random) F {
-    var float: F = undefined;
-    rng.bytes(@ptrCast(&float));
-    while (std.math.isNan(float)) {
-        rng.bytes(@ptrCast(&float));
+    const C = @Int(.unsigned, @typeInfo(F).float.bits);
+    const smallest_inf: C = @bitCast(float.construct(F, float.exponentMax(F) + 1, 0));
+    const sign = @intFromBool(rng.boolean());
+    const bits = rng.uintAtMost(C, smallest_inf);
+    if (bits == smallest_inf) {
+        return switch (sign) {
+            0 => float.inf(F),
+            1 => -float.inf(F),
+        };
     }
-    return float;
+    return @bitCast((@as(C, sign) << (@typeInfo(F).float.bits - 1)) | bits);
 }
 
 fn BigFloatValue(comptime BF: type) type {
@@ -191,9 +197,9 @@ fn BigFloatValue(comptime BF: type) type {
         value: S,
 
         pub fn format(self: @This(), w: *Io.Writer) Io.Writer.Error!void {
-            if (std.math.isPositiveInf(self.value)) {
+            if (float.isPositiveInf(self.value)) {
                 try w.print(".init(std.math.inf({}))", .{S});
-            } else if (std.math.isNegativeInf(self.value)) {
+            } else if (float.isNegativeInf(self.value)) {
                 try w.print(".init(-std.math.inf({}))", .{S});
             } else {
                 try w.print(".init(@as({}, {x}))", .{ S, self.value });
@@ -209,9 +215,9 @@ fn nextValue(comptime BF: type, rng: std.Random) BigFloatValue(BF) {
 fn printBigFloat(w: *Io.Writer, bf: anytype) Io.Writer.Error!void {
     if (bf.isNan()) {
         try w.writeAll(".nan");
-    } else if (std.math.isPositiveInf(bf.significand)) {
+    } else if (float.isPositiveInf(bf.significand)) {
         try w.writeAll(".inf");
-    } else if (std.math.isNegativeInf(bf.significand)) {
+    } else if (float.isNegativeInf(bf.significand)) {
         try w.writeAll(".inf.neg()");
     } else {
         try w.print("{any}", .{bf});
