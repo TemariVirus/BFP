@@ -620,10 +620,18 @@ fn allocFloats(T: type, n: usize, allocator: std.mem.Allocator) []T {
     return floats;
 }
 
+fn formatLength(comptime T: type) usize {
+    return switch (@typeInfo(T)) {
+        .float => std.fmt.float.bufferSize(.scientific, T),
+        // Assumes a BigFloat type
+        .@"struct" => T.maxFormatLength(.{ .mode = .scientific }),
+        else => @compileError("Unsupported type"),
+    };
+}
+
 fn allocStrings(T: type, n: usize, allocator: std.mem.Allocator) [][]const u8 {
-    const chars_per_float = @bitSizeOf(T);
     const strings = allocator.alloc([]const u8, n) catch @panic("OOM");
-    var buf = std.ArrayList(u8).initCapacity(allocator, n * chars_per_float) catch @panic("OOM");
+    var buf = std.ArrayList(u8).initCapacity(allocator, n * formatLength(T)) catch @panic("OOM");
 
     var rng: std.Random.Xoshiro256 = .init(123456789_850_907);
     for (strings) |*s| {
@@ -644,7 +652,7 @@ fn freeFloats(T: type, allocator: std.mem.Allocator, arr: []T) void {
 
 fn freeStrings(T: type, allocator: std.mem.Allocator, arr: [][]const u8) void {
     var buf = arr[0];
-    buf.len = arr.len * @bitSizeOf(T);
+    buf.len = arr.len * formatLength(T);
     allocator.free(buf);
     allocator.free(arr);
 }
