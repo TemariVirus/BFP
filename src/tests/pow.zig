@@ -6,7 +6,7 @@ const utils = @import("utils.zig");
 
 test "pow" {
     const large_power_tolerance = 1e-7;
-    inline for (utils.bigFloatTypes(&.{ f64, f80, f128 }, &.{ i31, i64 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f64, f128 }, &.{ i31, i64 })) |F| {
         const max_exp = math.maxInt(@FieldType(F, "exponent"));
         const min_exp = math.minInt(@FieldType(F, "exponent"));
 
@@ -111,7 +111,7 @@ test "pow" {
 }
 
 test "pow special" {
-    inline for (utils.bigFloatTypes(&.{ f64, f80, f128 }, &.{ i31, i64 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f64, f128 }, &.{ i31, i64 })) |F| {
         // pow(x, +-0)    = 1
         try testing.expectEqual(
             F.init(1),
@@ -357,7 +357,7 @@ test "pow special" {
 
 test "powi" {
     const large_power_tolerance = 1e-7;
-    inline for (utils.bigFloatTypes(&.{ f64, f80, f128 }, &.{ i31, i64 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f64, f128 }, &.{ i31, i64 })) |F| {
         // Normal
         try testing.expectEqual(
             F{ .significand = 1, .exponent = 100_000_000 },
@@ -467,7 +467,7 @@ test "powi" {
 }
 
 test "powi special" {
-    inline for (utils.bigFloatTypes(&.{ f64, f80, f128 }, &.{ i31, i64 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f64, f128 }, &.{ i31, i64 })) |F| {
         // powi(x, 0)    = 1
         try testing.expectEqual(
             F.init(1),

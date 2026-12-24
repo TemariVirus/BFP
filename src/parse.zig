@@ -24,7 +24,7 @@ fn SignificandString(comptime max_digit_count: usize) type {
 fn MantissaInt(T: type) type {
     return switch (T) {
         f16, f32, f64 => u64,
-        f80, f128 => u128,
+        f128 => u128,
         else => @compileError("Unsupported type"),
     };
 }

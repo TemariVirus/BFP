@@ -6,7 +6,7 @@ const BigFloat = @import("../root.zig").BigFloat;
 const utils = @import("utils.zig");
 
 test "init" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i8, i16, i19, i32 })) |F| {
         const S = @FieldType(F, "significand");
         const E = @FieldType(F, "exponent");
 
@@ -93,7 +93,7 @@ test "init overflow" {
 }
 
 test "initExact" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i8, i16, i19, i32 })) |F| {
         const S = @FieldType(F, "significand");
         const E = @FieldType(F, "exponent");
 

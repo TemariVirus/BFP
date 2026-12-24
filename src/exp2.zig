@@ -138,7 +138,6 @@ pub fn exp2(x: anytype, comptime allow_all: bool) @TypeOf(x) {
         f16 => @floatCast(exp2f(x, allow_all)),
         f32 => exp2f(x, allow_all),
         f64 => exp2d(x, allow_all),
-        f80 => @floatCast(exp2q(x, allow_all)),
         f128, comptime_float => exp2q(x, allow_all),
         else => @compileError("Unsupported type"),
     };

@@ -4,7 +4,7 @@ const testing = std.testing;
 const utils = @import("utils.zig");
 
 test "abs" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i8, i16, i19, i32 })) |F| {
         try testing.expectEqual(
             F.init(123),
             F.init(123).abs(),
@@ -30,7 +30,7 @@ test "abs" {
 }
 
 test "neg" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i8, i16, i19, i32 })) |F| {
         try testing.expectEqual(
             F.init(-123),
             F.init(123).neg(),
@@ -65,7 +65,7 @@ fn testInv(F: type, x: @FieldType(F, "significand")) !void {
 }
 
 test "inv" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i11, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i11, i16, i19, i32 })) |F| {
         try testInv(F, 2);
         try testInv(F, -2);
         try testInv(F, 0.25);

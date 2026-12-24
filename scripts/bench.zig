@@ -733,10 +733,10 @@ fn runPow(T: type, data: []const T) void {
     const runOne = (struct {
         inline fn runOne(args: *const [2]T) T {
             if (comptime isFloat(T)) {
-                // TODO: change this out when std.math.pow is implemented for f16/f80/f128
+                // TODO: change this out when std.math.pow is implemented for f16/f128
                 const F = switch (T) {
                     f16, f32 => f32,
-                    f64, f80, f128 => f64,
+                    f64, f128 => f64,
                     else => unreachable,
                 };
                 return std.math.pow(F, @floatCast(args[0]), @floatCast(args[1]));
@@ -752,10 +752,10 @@ fn runPowi(T: type, data: []const T) void {
     const powi = (struct {
         inline fn powi(base: T, power: i32) T {
             if (comptime isFloat(T)) {
-                // TODO: change this out when std.math.pow is implemented for f16/f80/f128
+                // TODO: change this out when std.math.pow is implemented for f16/f128
                 const F = switch (T) {
                     f16, f32 => f32,
-                    f64, f80, f128 => f64,
+                    f64, f128 => f64,
                     else => unreachable,
                 };
                 return std.math.pow(F, @floatCast(base), @floatFromInt(power));

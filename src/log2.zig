@@ -334,7 +334,6 @@ pub fn log2(x: anytype) @TypeOf(x) {
         f16 => @floatCast(log2f(x)),
         f32 => log2f(x),
         f64 => log2d(x),
-        f80 => @floatCast(log2q(x)),
         f128, comptime_float => log2q(x),
         else => @compileError("Unsupported type"),
     };

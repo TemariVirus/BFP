@@ -11,7 +11,7 @@ fn testAdd(F: type, lhs: @FieldType(F, "significand"), rhs: @FieldType(F, "signi
 }
 
 test "add" {
-    inline for (utils.bigFloatTypes(&.{ f64, f80, f128 }, &.{ i11, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f64, f128 }, &.{ i11, i32 })) |F| {
         try testing.expectEqual(
             F.init(0),
             F.init(0).add(F.init(0)),

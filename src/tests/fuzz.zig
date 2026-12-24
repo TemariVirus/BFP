@@ -55,7 +55,6 @@ fn FuzzContext(BF: type, comptime op: TestOp) type {
                     .pow => return math.approxEqRel(F, a, b, switch (F) {
                         f16, f32 => 9e-2,
                         f64 => 1e-10,
-                        f80 => 1e-15,
                         f128 => 1e-26,
                         else => unreachable,
                     }),
@@ -65,7 +64,6 @@ fn FuzzContext(BF: type, comptime op: TestOp) type {
                     f16 => 1e-3,
                     f32 => 1e-6,
                     f64 => 1e-11,
-                    f80 => 1e-16,
                     f128 => 1e-27,
                     else => unreachable,
                 });
@@ -218,7 +216,6 @@ fn DecimalFuzzContext(BF: type) type {
                 f16 => 1e-3,
                 f32 => 1e-6,
                 f64 => 1e-15,
-                f80 => 1e-18,
                 f128 => 1e-33,
                 else => unreachable,
             });
@@ -261,7 +258,7 @@ fn DecimalFuzzContext(BF: type) type {
 }
 
 test "fuzz format" {
-    inline for (&.{ f32, f64, f80, f128 }) |s| {
+    inline for (&.{ f32, f64, f128 }) |s| {
         inline for (&.{ i23, i128 }) |e| {
             const BF = BigFloat(s, e);
             const Ctx = DecimalFuzzContext(BF);
@@ -289,24 +286,20 @@ const fuzz_assert_types = [_]type{
     BigFloat(f32, i32),
     BigFloat(f32, i96),
     BigFloat(f64, i64),
-    BigFloat(f80, i176),
     BigFloat(f128, i128),
 };
 
 fn testOneConversion(_: void, s: *testing.Smith) !void {
     inline for (fuzz_assert_types) |BF| {
         _ = BF.init(s.value(u128));
-        _ = BF.init(s.value(f80));
         _ = BF.init(s.value(f128));
         _ = BF.initExact(s.value(u128));
-        _ = BF.initExact(s.value(f80));
         _ = BF.initExact(s.value(f128));
 
         const bf = s.value(BF).canonical();
         _ = bf.toFloat(f16);
         _ = bf.toFloat(f32);
         _ = bf.toFloat(f64);
-        _ = bf.toFloat(f80);
         _ = bf.toFloat(f128);
     }
 }

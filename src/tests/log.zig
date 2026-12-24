@@ -5,7 +5,7 @@ const BigFloat = @import("../root.zig").BigFloat;
 const utils = @import("utils.zig");
 
 test "log2" {
-    inline for (utils.bigFloatTypes(&.{ f64, f80, f128 }, &.{ i31, i64 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f64, f128 }, &.{ i31, i64 })) |F| {
         try testing.expectEqual(
             F.init(0),
             F.init(1).log2(),

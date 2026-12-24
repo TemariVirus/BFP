@@ -34,6 +34,10 @@ pub fn BigFloat(
 ) type {
     @setEvalBranchQuota(10000);
     if (@typeInfo(S) != .float) @compileError("significand must be a float");
+    if (!math.isPowerOfTwo(@typeInfo(S).float.bits)) {
+        // I don't like f80. It's awkward, slow, and inconsistent. f128 is better anyway.
+        @compileError("Float type must have a power-of-2 number of bits");
+    }
     switch (@typeInfo(E)) {
         .int => |info| if (info.signedness != .signed) @compileError("exponent must be a signed int"),
         else => @compileError("exponent must be a signed int"),
@@ -438,11 +442,6 @@ pub fn BigFloat(
             if (!self.isFinite() or self.significand == 0) {
                 return self.exponent == 0;
             } else {
-                if (S == f80) {
-                    const actual: u80 = @bitCast(self.significand);
-                    const fixed: u80 = @bitCast(fixBadF80(self.significand)[0]);
-                    if (actual != fixed) return false;
-                }
                 return 1.0 <= @abs(self.significand) and @abs(self.significand) < 2.0;
             }
         }
@@ -626,33 +625,6 @@ pub fn BigFloat(
             return @bitCast(repr + exp_diff);
         }
 
-        /// Shifts the mantissa of `x` if it is pseudo-subnormal or unnormal.
-        /// The exponent delta is returned separately rather than modified in-place.
-        fn fixBadF80(x: S) struct { S, i32 } {
-            if (S != f80) return .{ x, 0 };
-
-            const R = float.Repr(f80);
-            var repr: R = @bitCast(x);
-            switch (repr.exponent) {
-                .denormal => if ((repr.mantissa >> 63) & 1 == 1) {
-                    // Pseudo Subnormal
-                    repr.exponent = @fromBackingInt(1);
-                    return .{ @bitCast(repr), 0 };
-                },
-                .infinite => {
-                    // Pseudo-infinities and pseudo-NANs are not handled
-                },
-                else => if ((repr.mantissa >> 63) & 1 == 0) {
-                    // Unnormal
-                    if (repr.mantissa == 0) return .{ 0, -floatExponent(x) };
-                    const delta: u6 = @intCast(@clz(repr.mantissa));
-                    repr.mantissa <<= delta;
-                    return .{ @bitCast(repr), -@as(i32, delta) };
-                },
-            }
-            return .{ x, 0 };
-        }
-
         /// Normalizes the significand and exponent of `x` so that the significand is in the
         /// interval `[1, 2)`, or returns one of the special cases for zero, infinity, or NaN.
         ///
@@ -669,9 +641,8 @@ pub fn BigFloat(
         pub fn canonicalFinite(x: Self) Self {
             assert(x.isFinite());
 
-            const significand, const exp_delta = fixBadF80(x.significand);
-            if (significand == 0) {
-                return zero.copysign(significand);
+            if (x.significand == 0) {
+                return zero.copysign(x.significand);
             }
 
             const exp_offset = floatExponent(x.significand);
@@ -679,15 +650,15 @@ pub fn BigFloat(
                 @typeInfo(E).int.bits,
                 @typeInfo(@TypeOf(exp_offset)).int.bits,
             )) + 1);
-            const new_exponent = @as(ExpInt, x.exponent) + @as(ExpInt, exp_offset + exp_delta);
+            const new_exponent = @as(ExpInt, x.exponent) + @as(ExpInt, exp_offset);
             if (new_exponent > math.maxInt(E)) {
-                return inf.copysign(significand);
+                return inf.copysign(x.significand);
             }
             if (new_exponent < math.minInt(E)) {
-                return zero.copysign(significand);
+                return zero.copysign(x.significand);
             }
             return .{
-                .significand = math.ldexp(significand, -exp_offset),
+                .significand = math.ldexp(x.significand, -exp_offset),
                 .exponent = @intCast(new_exponent),
             };
         }
@@ -1007,7 +978,7 @@ pub fn BigFloat(
                 const exact_tie: bool = fractional_bits + 1 == shift;
                 var result: SBits = comptime (repr & mantissa_mask);
 
-                if (S != f80) // Include integer bit
+                if (mantissa_bits != fractional_bits) // Include integer bit
                     result |= @as(SBits, 1) << fractional_bits;
                 result = @intCast(result >> shift);
 
@@ -1135,7 +1106,7 @@ test {
 }
 
 test "floatExponent" {
-    inline for (test_utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{i32})) |F| {
+    inline for (test_utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{i32})) |F| {
         try testing.expectEqual(0, F.floatExponent(1));
         try testing.expectEqual(-1, F.floatExponent(0.6));
         try testing.expectEqual(1, F.floatExponent(-2.0));

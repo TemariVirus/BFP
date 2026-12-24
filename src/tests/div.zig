@@ -14,7 +14,7 @@ fn testDiv(F: type, lhs: @FieldType(F, "significand"), rhs: @FieldType(F, "signi
 }
 
 test "div" {
-    inline for (utils.bigFloatTypes(&.{ f64, f80, f128 }, &.{ i23, i64 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f64, f128 }, &.{ i23, i64 })) |F| {
         try testing.expectEqual(
             F.init(0),
             F.init(0).div(F.init(1)),

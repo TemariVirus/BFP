@@ -5,7 +5,7 @@ const BigFloat = @import("../root.zig").BigFloat;
 const utils = @import("utils.zig");
 
 test "exp2" {
-    inline for (utils.bigFloatTypes(&.{ f64, f80, f128 }, &.{ i31, i64 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f64, f128 }, &.{ i31, i64 })) |F| {
         try testing.expectEqual(
             F.init(2),
             F.init(1).exp2(),
@@ -35,7 +35,6 @@ test "exp2" {
         try utils.expectApproxEqRel(
             switch (@FieldType(F, "significand")) {
                 f64 => F{ .significand = 1.3195078889668167666275307021103743, .exponent = 907374182 },
-                f80 => F{ .significand = 1.3195079107941892571016437098436364, .exponent = 907374182 },
                 f128 => F{ .significand = 1.3195079107728942593740019523158827, .exponent = 907374182 },
                 else => unreachable,
             },
@@ -45,7 +44,6 @@ test "exp2" {
         try utils.expectApproxEqRel(
             switch (@FieldType(F, "significand")) {
                 f64 => F{ .significand = 1.7411010690456652445660984990257473, .exponent = -937374183 },
-                f80 => F{ .significand = 1.7411011265781988192919530481853739, .exponent = -937374183 },
                 f128 => F{ .significand = 1.7411011265922482782725399850457871, .exponent = -937374183 },
                 else => unreachable,
             },

@@ -5,7 +5,7 @@ const testing = std.testing;
 const utils = @import("utils.zig");
 
 test "toFloat" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i16, i19, i32 })) |F| {
         const S = @FieldType(F, "significand");
 
         try testing.expectEqual(@as(S, 0), F.init(0).toFloat(S));

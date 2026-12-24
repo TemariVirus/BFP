@@ -4,7 +4,7 @@ const testing = std.testing;
 const utils = @import("utils.zig");
 
 test "eql" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i8, i16, i19, i32 })) |F| {
         try testing.expect(F.init(123).eql(F.init(123)));
         try testing.expect(!F.init(123).eql(F.init(122)));
         try testing.expect(F.init(0).eql(F.init(-0.0)));
@@ -17,7 +17,7 @@ test "eql" {
 }
 
 test "approxEqRel" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i8, i16, i19, i32 })) |F| {
         // Exactly equal
         try testing.expect(F.init(123).approxEqRel(F.init(123), 1e-6));
         try testing.expect(!F.init(123).approxEqRel(F.init(122), 1e-6));
@@ -45,7 +45,7 @@ test "approxEqRel" {
 }
 
 test "gt" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i8, i16, i19, i32 })) |F| {
         try testing.expect(!F.init(0).gt(F.init(0)));
         try testing.expect(!F.init(-0.0).gt(F.init(0)));
         try testing.expect(!F.init(0).gt(F.init(-0.0)));
@@ -90,7 +90,7 @@ test "gt" {
 }
 
 test "lt" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i8, i16, i19, i32 })) |F| {
         try testing.expect(!F.init(0).lt(F.init(0)));
         try testing.expect(!F.init(-0.0).lt(F.init(0)));
         try testing.expect(!F.init(0).lt(F.init(-0.0)));
@@ -135,7 +135,7 @@ test "lt" {
 }
 
 test "gte" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i8, i16, i19, i32 })) |F| {
         try testing.expect(F.init(0).gte(F.init(0)));
         try testing.expect(F.init(-0.0).gte(F.init(0)));
         try testing.expect(F.init(0).gte(F.init(-0.0)));
@@ -180,7 +180,7 @@ test "gte" {
 }
 
 test "lte" {
-    inline for (utils.bigFloatTypes(&.{ f32, f64, f80, f128 }, &.{ i8, i16, i19, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f32, f64, f128 }, &.{ i8, i16, i19, i32 })) |F| {
         try testing.expect(F.init(0).lte(F.init(0)));
         try testing.expect(F.init(-0.0).lte(F.init(0)));
         try testing.expect(F.init(0).lte(F.init(-0.0)));

@@ -5,7 +5,7 @@ const BigFloat = @import("../root.zig").BigFloat;
 const utils = @import("utils.zig");
 
 test "parse special" {
-    inline for (utils.bigFloatTypes(&.{ f16, f32, f64, f80, f128 }, &.{ i23, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f16, f32, f64, f128 }, &.{ i23, i32 })) |F| {
         try testing.expect((try F.parse("nAn")).isNan());
         try testing.expectEqual(
             F.inf,
@@ -84,7 +84,7 @@ test "parse special" {
 }
 
 test "parse zero" {
-    inline for (utils.bigFloatTypes(&.{ f16, f32, f64, f80, f128 }, &.{ i23, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f16, f32, f64, f128 }, &.{ i23, i32 })) |F| {
         try testing.expectEqual(F.init(0), try F.parse("0B0"));
         try testing.expectEqual(F.init(0), try F.parse("0o0"));
         try testing.expectEqual(F.init(0), try F.parse("0X0"));
@@ -116,7 +116,7 @@ test "parse zero" {
 }
 
 test "parse error" {
-    inline for (utils.bigFloatTypes(&.{ f16, f32, f64, f80, f128 }, &.{ i23, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f16, f32, f64, f128 }, &.{ i23, i32 })) |F| {
         try testing.expectError(error.InvalidCharacter, F.parse(""));
         try testing.expectError(error.InvalidCharacter, F.parse("0b"));
         try testing.expectError(error.InvalidCharacter, F.parse("0o"));
@@ -139,7 +139,7 @@ test "parse error" {
 }
 
 test "parse decimal" {
-    inline for (utils.bigFloatTypes(&.{ f16, f32, f64, f80, f128 }, &.{ i23, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f16, f32, f64, f128 }, &.{ i23, i32 })) |F| {
         try testing.expectEqual(
             F.init(1e0),
             try F.parse("1e0"),
@@ -253,7 +253,7 @@ test "parse decimal rounding" {
 }
 
 test "parse hex" {
-    inline for (utils.bigFloatTypes(&.{ f16, f32, f64, f80, f128 }, &.{ i23, i32 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f16, f32, f64, f128 }, &.{ i23, i32 })) |F| {
         try testing.expectEqual(
             F.init(0x1p0),
             try F.parse("0x1p0"),

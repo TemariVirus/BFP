@@ -14,7 +14,7 @@ fn testMul(F: type, lhs: @FieldType(F, "significand"), rhs: @FieldType(F, "signi
 }
 
 test "mul" {
-    inline for (utils.bigFloatTypes(&.{ f64, f80, f128 }, &.{ i23, i64 })) |F| {
+    inline for (utils.bigFloatTypes(&.{ f64, f128 }, &.{ i23, i64 })) |F| {
         try utils.expectBitwiseEqual(F.init(0), F.init(0).mul(F.init(0)));
         try utils.expectBitwiseEqual(F.init(-0.0), F.init(-0.0).mul(F.init(0)));
         try utils.expectBitwiseEqual(F.init(-0.0), F.init(0).mul(F.init(-0.0)));
