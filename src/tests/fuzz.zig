@@ -400,6 +400,12 @@ fn testOneAssertsExponential(_: void, s: *testing.Smith) !void {
         _ = lhs.pow(rhs);
         _ = lhs.powi(s.value(@FieldType(BF, "exponent")));
         _ = lhs.exp2();
+        switch (@import("builtin").cpu.arch) {
+            .x86, .x86_64 => {},
+            // TODO
+            // Compile error caused by https://github.com/ziglang/zig/issues/18820
+            else => return error.SkipZigTest,
+        }
         _ = lhs.log2();
     }
 }
