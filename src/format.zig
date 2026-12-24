@@ -1,7 +1,7 @@
 const std = @import("std");
 const math = std.math;
 const float = math.float;
-const assert = std.lang.assert;
+const assert = std.safety.assert;
 const Writer = std.Io.Writer;
 
 /// Calculates the left and right padding needed to format a number with string length `len`.

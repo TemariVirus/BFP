@@ -2,7 +2,7 @@
 //! https://drive.google.com/file/d/1IEeATSVnEE6TkrHlCYNY2GjaraBjOT4f/view
 
 const std = @import("std");
-const assert = std.lang.assert;
+const assert = std.safety.assert;
 const math = std.math;
 const float = math.float;
 

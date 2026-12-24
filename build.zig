@@ -27,7 +27,7 @@ pub fn build(b: *std.Build) !void {
 fn testStep(
     b: *std.Build,
     target: std.Build.ResolvedTarget,
-    optimize: std.lang.OptimizeMode,
+    optimize: std.lang.Optimize,
     test_options: *std.Build.Module,
 ) void {
     const unit_tests = b.addTest(.{
@@ -46,7 +46,7 @@ fn testStep(
 
 fn testCrossStep(
     b: *std.Build,
-    optimize: std.lang.OptimizeMode,
+    optimize: std.lang.Optimize,
     test_options: *std.Build.Module,
 ) void {
     const test_step = b.step("test-cross", "Run tests on multiple architectures");
@@ -137,7 +137,7 @@ fn benchStep(b: *std.Build, target: std.Build.ResolvedTarget) void {
     }
 }
 
-fn generateListsStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
+fn generateListsStep(b: *std.Build, optimize: std.lang.Optimize) void {
     const gen_lists_exe = b.addExecutable(.{
         .name = "generate_lists",
         .root_module = b.createModule(.{
@@ -148,7 +148,7 @@ fn generateListsStep(b: *std.Build, optimize: std.lang.OptimizeMode) void {
         }),
     });
 
-    const EXPECTED_HASH = "YSqKfsel+dSoU1KoHOE3cMOjXTdZA63+YJcoXu9PMY8=";
+    const EXPECTED_HASH = "dRricCXJXvWwfY2JOC2uD1FFrK7SYAb4qemfCHY5ey8=";
     const run_gen_lists = b.addRunArtifact(gen_lists_exe);
     run_gen_lists.addArg(EXPECTED_HASH);
     const lists_dir = run_gen_lists.addOutputDirectoryArg2("lists", .{});

@@ -2,7 +2,7 @@ const std = @import("std");
 const fmt = std.fmt;
 const math = std.math;
 const float = math.float;
-const assert = std.lang.assert;
+const assert = std.safety.assert;
 const Reader = std.Io.Reader;
 
 const int_math = @import("int_math.zig");

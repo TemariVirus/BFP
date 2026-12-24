@@ -71,7 +71,7 @@ pub fn main(init: std.process.Init) !void {
             hashes_idx += 1;
         }
     }
-    std.lang.assert(hashes_idx == hashes.len);
+    std.safety.assert(hashes_idx == hashes.len);
     try wait_grp.await(io);
 
     var hash_bytes: Hash = undefined;
