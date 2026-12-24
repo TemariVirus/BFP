@@ -131,6 +131,7 @@ fn benchStep(b: *std.Build, target: std.Build.ResolvedTarget) void {
     bench_step.dependOn(&b.addRunArtifact(bench_exe).step);
 
     if (b.option(bool, "emit-asm", "Emit generated assembly") orelse false) {
+        bench_exe.root_module.strip = false;
         const bench_asm = bench_exe.getEmittedAsm();
         const install_asm = b.addInstallFile(bench_asm, "bench.S");
         bench_step.dependOn(&install_asm.step);
