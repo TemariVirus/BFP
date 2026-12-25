@@ -94,7 +94,7 @@ fn testCrossStep(
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/root.zig"),
                 .target = target,
-                .optimize = optimize,
+                .optimize = if (tq.cpu_arch.?.isWasm()) .small else optimize,
                 .imports = &.{.{ .name = "options", .module = test_options }},
             }),
         });
