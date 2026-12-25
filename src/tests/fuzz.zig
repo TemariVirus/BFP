@@ -15,7 +15,6 @@ fn getNonsubnormal(comptime F: type, smith: *testing.Smith) F {
     }).reconstruct(smith.value(float.Sign));
 }
 
-// TODO: run fuzz tests in CI
 const TestOp = enum {
     // Unary
     inv,

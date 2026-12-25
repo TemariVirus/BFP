@@ -17,4 +17,4 @@ jobs:
 
       - name: Run Tests
         run: |
-          zig build test
+          zig build test --fuzz=30K
