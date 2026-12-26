@@ -12,12 +12,11 @@ fn isEquivalent(a: anytype, b: @TypeOf(a)) bool {
 fn expect(comptime op: []const u8, args: anytype) !void {
     const BF = std.meta.Child(@TypeOf(args));
     const expected = args[args.len - 1];
-    const actual: BF = if (args.len == 2)
-        @field(BF, op)(args[0])
-    else if (args.len == 3)
-        @field(BF, op)(args[0], args[1])
-    else
-        @compileError("Bad argument count");
+    const actual: BF = switch (args.len) {
+        2 => @field(BF, op)(args[0]),
+        3 => @field(BF, op)(args[0], args[1]),
+        else => @compileError("Bad argument count"),
+    };
     if (isEquivalent(expected, actual)) return;
 
     std.debug.print("BigFloat type: {}\nexpected {s}(", .{

@@ -51,13 +51,14 @@ fn testCrossStep(
 ) void {
     const test_step = b.step("test-cross", "Run tests on multiple architectures");
     for ([_]std.Target.Query{
-        .{ .cpu_arch = .arm, .cpu_model = .baseline },
+        // TODO: Disabled due to compile error
+        // https://codeberg.org/ziglang/zig/issues/38144
+        // .{ .cpu_arch = .arm, .cpu_model = .baseline },
         .{ .cpu_arch = .aarch64, .cpu_model = .baseline },
         .{ .cpu_arch = .riscv32, .cpu_model = .baseline },
         .{ .cpu_arch = .riscv64, .cpu_model = .baseline },
         .{ .cpu_arch = .wasm32, .cpu_model = .baseline, .os_tag = .wasi },
-        // TODO
-        // Disable due to weird type mismatch error
+        // TODO: Disable due to weird type mismatch error
         // .{ .cpu_arch = .wasm64, .cpu_model = .baseline, .os_tag = .wasi },
         .{ .cpu_arch = .x86, .cpu_model = .baseline },
         .{ .cpu_arch = .x86_64, .cpu_model = .baseline },
@@ -74,14 +75,16 @@ fn testCrossStep(
         // Intel
         .{ .cpu_arch = .x86, .cpu_model = .{ .explicit = &std.Target.x86.cpu.pentium_m } },
         .{ .cpu_arch = .x86_64, .cpu_model = .{ .explicit = &std.Target.x86.cpu.sandybridge } },
-        .{ .cpu_arch = .x86_64, .cpu_model = .{ .explicit = &std.Target.x86.cpu.skylake_avx512 } },
+        // TODO: Disabled due to lack of support in qemu
+        // .{ .cpu_arch = .x86_64, .cpu_model = .{ .explicit = &std.Target.x86.cpu.skylake_avx512 } },
         .{ .cpu_arch = .x86_64, .cpu_model = .{ .explicit = &std.Target.x86.cpu.arrowlake } },
         // AMD
         .{ .cpu_arch = .x86_64, .cpu_model = .{ .explicit = &std.Target.x86.cpu.znver1 } },
         .{ .cpu_arch = .x86_64, .cpu_model = .{ .explicit = &std.Target.x86.cpu.znver3 } },
         // Generic
         .{ .cpu_arch = .x86_64, .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v2 } },
-        .{ .cpu_arch = .x86_64, .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v4 } },
+        // TODO: Disabled due to lack of support in qemu
+        // .{ .cpu_arch = .x86_64, .cpu_model = .{ .explicit = &std.Target.x86.cpu.x86_64_v4 } },
     }) |_tq| {
         var tq = _tq;
         if (tq.os_tag == null) {
